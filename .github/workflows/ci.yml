@@ -15,15 +15,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: "10"
+          cache: "pnpm"
 
       - name: Install native PostgreSQL 16 (no Docker)
         run: |
@@ -43,8 +42,10 @@ jobs:
           pnpm db:generate
           pnpm --filter @repo/database exec prisma migrate deploy
 
-      - name: Typecheck workspace
-        run: pnpm typecheck
+      - name: Lint and Typecheck workspace
+        env:
+          DATABASE_URL: postgresql://postgres:ci_postgres_pass@localhost:5432/yashibridal_test
+        run: pnpm lint && pnpm typecheck
 
       - name: Run unit & PostgreSQL integration tests
         env:
