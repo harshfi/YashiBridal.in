@@ -43,6 +43,8 @@ jobs:
           pnpm --filter @repo/database exec prisma migrate deploy
 
       - name: Lint and Typecheck workspace
+        env:
+          DATABASE_URL: postgresql://postgres:ci_postgres_pass@localhost:5432/yashibridal_test
         run: pnpm lint && pnpm typecheck
 
       - name: Run unit & PostgreSQL integration tests
