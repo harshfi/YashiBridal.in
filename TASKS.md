@@ -38,14 +38,14 @@
 - [x] Implement `/segments` reusable dynamic segmentation with server counts
 
 ## Phase 6: WhatsApp Integration, Templates, Webhooks & Inbox (`admin/`)
-- [ ] Implement `/templates` sync, preview, variable mapping, creation
-- [ ] Implement `/api/webhooks/whatsapp` GET/POST signature verification, deduplication, monotonic status updates, STOP/UNSUBSCRIBE opt-out
-- [ ] Implement `/messages` incoming conversation inbox & reply composer
+- [x] Implement `/templates` sync, preview, variable mapping, creation
+- [x] Implement `/api/webhooks/whatsapp` GET/POST signature verification, deduplication, monotonic status updates, STOP/UNSUBSCRIBE opt-out
+- [x] Implement `/messages` incoming conversation inbox & reply composer
 
 ## Phase 7: Bulk Campaigns & Durable Queue (`admin/` + `packages/campaign-worker`)
-- [ ] Implement 5-step campaign wizard (`/campaigns/create`) with audience exclusion summary, India cost estimate, dry-run, test-send
-- [ ] Implement `/campaigns/[id]` detail view, pause/resume/cancel, recipient table, analytics, CSV export
-- [ ] Implement `packages/campaign-worker` (`FOR UPDATE SKIP LOCKED`, leases, crash recovery, rate limiting, retries)
+- [x] Implement 5-step campaign wizard (`/campaigns/create`) with audience exclusion summary, India cost estimate, dry-run, test-send
+- [x] Implement `/campaigns/[id]` detail view, pause/resume/cancel, recipient table, analytics, CSV export
+- [x] Implement `packages/campaign-worker` (`FOR UPDATE SKIP LOCKED`, leases, crash recovery, rate limiting, retries)
 
 ## Phase 9 & 10: Testing, Load Testing & Browser Verification
 - [ ] Write & pass Unit tests (Vitest)
