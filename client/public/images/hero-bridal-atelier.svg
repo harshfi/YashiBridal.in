@@ -31,5 +31,4 @@
   <path d="M375 1230Q430 1200 487 1246Q543 1212 600 1260Q657 1212 713 1246Q770 1200 825 1230" stroke="url(#goldStroke)" stroke-width="3" fill="none"/>
   <circle cx="600" cy="360" r="46" stroke="url(#goldStroke)" stroke-width="1.5" stroke-opacity="0.65"/>
   <circle cx="600" cy="360" r="18" fill="url(#goldStroke)" fill-opacity="0.45"/>
-  <text x="600" y="1370" text-anchor="middle" fill="#E5C89B" font-family="Georgia, serif" font-size="22" letter-spacing="8">YASHI BRIDAL ATELIER</text>
 </svg>
