@@ -2,8 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Share2, Minus, Plus, ZoomIn, X, Sparkles } from "lucide-react";
-import { buildCloudinaryUrl, formatINR } from "@repo/utils";
+import { Check, Share2, Minus, Plus, ZoomIn, X, Sparkles, Play } from "lucide-react";
+import {
+  buildCloudinaryUrl,
+  buildCloudinaryVideoPosterUrl,
+  buildCloudinaryVideoUrl,
+  formatINR,
+  isVideoMedia,
+} from "@repo/utils";
 import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
 import { Product3DShowcase } from "@/components/three/Product3DShowcase";
 import { ProductCard, type ProductCardData } from "./ProductCard";
@@ -28,7 +34,7 @@ export interface ProductDetailData {
   category: { id: string; name: string; slug: string };
   attributes: Record<string, string>;
   specifications: Record<string, string>;
-  images: Array<{ id: string; secureUrl: string; altText: string }>;
+  images: Array<{ id: string; secureUrl: string; altText: string; format?: string }>;
   variants: ProductVariantData[];
   model3d: {
     modelUrl: string;
@@ -79,10 +85,14 @@ export function ProductDetailView({
             id: "fallback",
             secureUrl: "/images/hero-bridal-atelier.svg",
             altText: product.name,
+            format: "svg",
           },
         ];
 
+  const firstStillImage =
+    images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ?? images[0]!;
   const activeImage = images[activeImageIdx] ?? images[0]!;
+  const activeIsVideo = isVideoMedia(activeImage.secureUrl, activeImage.format);
 
   useEffect(() => {
     trackAnalyticsClient({
@@ -108,7 +118,7 @@ export function ProductDetailView({
         slug: product.slug,
         name: product.name,
         pricePaise: product.basePricePaise,
-        imageUrl: activeImage.secureUrl,
+        imageUrl: firstStillImage.secureUrl,
       };
       const updated = [
         currentEntry,
@@ -119,7 +129,7 @@ export function ProductDetailView({
     } catch {
       // Ignore storage errors
     }
-  }, [product.id, product.slug, product.name, product.basePricePaise, product.category.id, activeImage.secureUrl]);
+  }, [product.id, product.slug, product.name, product.basePricePaise, product.category.id, firstStillImage.secureUrl]);
 
   const handleShare = async () => {
     trackAnalyticsClient({ eventType: "PRODUCT_SHARE", productId: product.id });
@@ -185,10 +195,31 @@ export function ProductDetailView({
           {viewMode === "3D" && product.model3d ? (
             <Product3DShowcase
               modelUrl={product.model3d.modelUrl}
-              posterUrl={product.model3d.posterImageUrl || activeImage.secureUrl}
+              posterUrl={
+                product.model3d.posterImageUrl ||
+                buildCloudinaryUrl(firstStillImage.secureUrl, 1200)
+              }
               altText={product.model3d.altDescription || product.name}
               className="aspect-[4/5] w-full"
             />
+          ) : activeIsVideo ? (
+            <div className="relative aspect-[4/5] bg-[#1C1917] border border-[#E7E1D8] overflow-hidden">
+              <video
+                key={activeImage.secureUrl}
+                src={buildCloudinaryVideoUrl(activeImage.secureUrl)}
+                poster={buildCloudinaryVideoPosterUrl(activeImage.secureUrl, 1200)}
+                controls
+                playsInline
+                muted
+                loop
+                autoPlay
+                className="w-full h-full object-cover"
+              />
+              <span className="absolute top-4 left-4 bg-[#2C1810]/85 text-[#FAF8F5] backdrop-blur-sm px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] inline-flex items-center gap-1.5">
+                <Play className="w-3 h-3 fill-current" />
+                Showcase Video
+              </span>
+            </div>
           ) : (
             <div className="relative aspect-[4/5] bg-[#F3EFE9] border border-[#E7E1D8] overflow-hidden group">
               <img
@@ -210,27 +241,42 @@ export function ProductDetailView({
 
           {images.length > 1 ? (
             <div className="grid grid-cols-5 gap-3">
-              {images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => {
-                    setViewMode("GALLERY");
-                    setActiveImageIdx(idx);
-                  }}
-                  className={`aspect-[4/5] overflow-hidden border ${
-                    activeImageIdx === idx && viewMode === "GALLERY"
-                      ? "border-[#2C1810] ring-1 ring-[#2C1810]"
-                      : "border-[#E7E1D8] opacity-75 hover:opacity-100"
-                  }`}
-                >
-                  <img
-                    src={buildCloudinaryUrl(img.secureUrl, 400)}
-                    alt={img.altText || `${product.name} view ${idx + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              ))}
+              {images.map((img, idx) => {
+                const thumbIsVideo = isVideoMedia(img.secureUrl, img.format);
+                return (
+                  <button
+                    key={img.id}
+                    type="button"
+                    onClick={() => {
+                      setViewMode("GALLERY");
+                      setActiveImageIdx(idx);
+                    }}
+                    aria-label={
+                      thumbIsVideo
+                        ? `Play ${product.name} video ${idx + 1}`
+                        : `View ${product.name} image ${idx + 1}`
+                    }
+                    className={`relative aspect-[4/5] overflow-hidden border ${
+                      activeImageIdx === idx && viewMode === "GALLERY"
+                        ? "border-[#2C1810] ring-1 ring-[#2C1810]"
+                        : "border-[#E7E1D8] opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={buildCloudinaryUrl(img.secureUrl, 400)}
+                      alt={img.altText || `${product.name} view ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    {thumbIsVideo ? (
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                        <span className="w-7 h-7 rounded-full bg-white/90 text-[#2C1810] flex items-center justify-center shadow">
+                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                        </span>
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -467,7 +513,7 @@ export function ProductDetailView({
       </div>
 
       {/* Image Zoom Lightbox */}
-      {zoomOpen ? (
+      {zoomOpen && !activeIsVideo ? (
         <div
           className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
           role="dialog"

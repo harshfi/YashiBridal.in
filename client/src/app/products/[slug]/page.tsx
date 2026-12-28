@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isVideoMedia } from "@repo/utils";
 import { getCachedStoreSettings, getPublicProductBySlug } from "@/lib/storefront";
 import { ProductDetailView } from "@/components/products/ProductDetailView";
 
@@ -18,7 +19,10 @@ export async function generateMetadata({
   }
   const { product } = data;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const imageUrl = product.images[0]?.secureUrl;
+  const primaryStill =
+    product.images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ??
+    product.images[0];
+  const imageUrl = primaryStill?.secureUrl;
 
   return {
     title: product.seoTitle || product.name,
@@ -56,9 +60,11 @@ export default async function ProductDetailPage({
     "@type": "Product",
     name: product.name,
     description: product.shortDescription,
-    image: product.images.map((img) =>
-      img.secureUrl.startsWith("http") ? img.secureUrl : `${appUrl}${img.secureUrl}`
-    ),
+    image: product.images
+      .filter((img) => !isVideoMedia(img.secureUrl, img.format))
+      .map((img) =>
+        img.secureUrl.startsWith("http") ? img.secureUrl : `${appUrl}${img.secureUrl}`
+      ),
     brand: {
       "@type": "Brand",
       name: settings.brandName,

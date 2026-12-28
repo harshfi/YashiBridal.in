@@ -1,16 +1,31 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, MessageCircle, Search, X, ChevronDown } from "lucide-react";
-import { safeCreateWhatsAppLink } from "@repo/utils";
+import { Menu, MessageCircle, Search, X, ChevronDown, ArrowRight, Sparkles } from "lucide-react";
+import { buildCloudinaryUrl, formatINR, safeCreateWhatsAppLink } from "@repo/utils";
 import { trackAnalyticsClient } from "@/lib/analytics-client";
 
 interface NavItem {
   id: string;
   name: string;
   slug: string;
+}
+
+interface SearchAutocompleteResponse {
+  query: string;
+  categories: Array<{ id: string; name: string; slug: string; productCount: number }>;
+  collections: Array<{ id: string; name: string; slug: string }>;
+  attributes: Array<{ label: string; facet: "color" | "fabric" | "craft" }>;
+  products: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    categoryName: string;
+    basePricePaise: number;
+    imageUrl: string;
+  }>;
 }
 
 interface SiteHeaderProps {
@@ -35,12 +50,51 @@ export function SiteHeader({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchAutocompleteResponse | null>(null);
+  const [searching, setSearching] = useState(false);
   const router = useRouter();
 
   const supportHref = safeCreateWhatsAppLink(
     whatsappNumber,
     `Hello ${brandName}! I would like styling assistance with your catalogue.`
   );
+
+  useEffect(() => {
+    if (!searchOpen) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `/api/search?q=${encodeURIComponent(searchTerm.trim())}`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as SearchAutocompleteResponse;
+          setSearchResults(data);
+        }
+      } catch {
+        // Ignore aborted fetches
+      } finally {
+        setSearching(false);
+      }
+    }, 150);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [searchTerm, searchOpen]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [searchOpen]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,8 +164,14 @@ export function SiteHeader({
             >
               Categories <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 w-60">
+            <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 w-64">
               <div className="bg-white border border-[#E7E1D8] shadow-lg p-2">
+                <Link
+                  href="/categories"
+                  className="block px-3 py-2 text-xs uppercase tracking-[0.14em] font-semibold text-[var(--brand-accent)] border-b border-[#F3EFE9] mb-1 hover:bg-[#F3EFE9]"
+                >
+                  Browse All Categories
+                </Link>
                 {categories.map((cat) => (
                   <Link
                     key={cat.id}
@@ -134,6 +194,12 @@ export function SiteHeader({
             </button>
             <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 w-64">
               <div className="bg-white border border-[#E7E1D8] shadow-lg p-2">
+                <Link
+                  href="/collections"
+                  className="block px-3 py-2 text-xs uppercase tracking-[0.14em] font-semibold text-[var(--brand-accent)] border-b border-[#F3EFE9] mb-1 hover:bg-[#F3EFE9]"
+                >
+                  All Collections
+                </Link>
                 {collections.map((col) => (
                   <Link
                     key={col.id}
@@ -166,9 +232,10 @@ export function SiteHeader({
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search products"
-            className="p-2 text-[#1C1917] hover:text-[var(--brand-accent)] transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 text-sm text-[#1C1917] hover:text-[var(--brand-accent)] transition-colors border border-transparent hover:border-[#E7E1D8]"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="hidden md:inline text-xs uppercase tracking-[0.12em]">Search</span>
           </button>
 
           {supportHref ? (
@@ -190,37 +257,149 @@ export function SiteHeader({
       </div>
 
       {searchOpen ? (
-        <div className="border-t border-[#E7E1D8] bg-white px-4 py-4">
-          <form
-            onSubmit={handleSearchSubmit}
-            className="max-w-2xl mx-auto flex items-center gap-3"
-          >
-            <Search className="w-4 h-4 text-[#78716C] shrink-0" />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search bridal lehengas, Banarasi sarees, fabric, or shade..."
-              aria-label="Search products"
-              autoFocus
-              className="w-full py-2 text-sm bg-transparent border-b border-[#E7E1D8] focus:border-[var(--brand-accent)] focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 text-xs uppercase tracking-wider text-white font-medium shrink-0"
-              style={{ backgroundColor: "var(--brand-primary)" }}
+        <div className="border-t border-[#E7E1D8] bg-white px-4 py-5 shadow-xl">
+          <div className="max-w-4xl mx-auto space-y-5">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex items-center gap-3"
             >
-              Search
-            </button>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(false)}
-              aria-label="Close search"
-              className="p-2 text-[#57534E]"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </form>
+              <Search className="w-4 h-4 text-[#78716C] shrink-0" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search bridal lehengas, Banarasi silk, crimson, zardozi (typo-tolerant)..."
+                aria-label="Search products"
+                autoFocus
+                className="w-full py-2 text-sm sm:text-base bg-transparent border-b border-[#E7E1D8] focus:border-[var(--brand-accent)] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs uppercase tracking-wider text-white font-medium shrink-0"
+                style={{ backgroundColor: "var(--brand-primary)" }}
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close search"
+                className="p-2 text-[#57534E] hover:text-[#1C1917]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </form>
+
+            {searchResults ? (
+              <div className="space-y-4">
+                {searchResults.categories.length > 0 ||
+                searchResults.collections.length > 0 ||
+                searchResults.attributes.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] uppercase tracking-[0.14em] text-[#78716C] mr-1 inline-flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-[var(--brand-accent)]" />
+                      {searchTerm.trim() ? "Instant Matches" : "Explore"}
+                    </span>
+                    {searchResults.categories.map((c) => (
+                      <Link
+                        key={c.id}
+                        href={`/categories/${c.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="px-3 py-1 text-xs bg-[#FAF8F5] border border-[#E7E1D8] hover:border-[var(--brand-accent)] text-[#1C1917]"
+                      >
+                        {c.name} ({c.productCount})
+                      </Link>
+                    ))}
+                    {searchResults.collections.map((col) => (
+                      <Link
+                        key={col.id}
+                        href={`/collections/${col.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="px-3 py-1 text-xs bg-[#F3EFE9] border border-[#E7E1D8] hover:border-[var(--brand-accent)] text-[#2C1810]"
+                      >
+                        {col.name}
+                      </Link>
+                    ))}
+                    {searchResults.attributes.map((attr) => (
+                      <Link
+                        key={`${attr.facet}:${attr.label}`}
+                        href={`/products?${attr.facet}=${encodeURIComponent(attr.label)}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="px-2.5 py-1 text-xs bg-white border border-dashed border-[#E7E1D8] hover:border-[var(--brand-accent)] text-[#57534E]"
+                      >
+                        {attr.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+
+                {searchResults.products.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto pr-1">
+                    {searchResults.products.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/products/${item.slug}`}
+                        onClick={() => {
+                          if (searchTerm.trim()) {
+                            trackAnalyticsClient({
+                              eventType: "SEARCH",
+                              searchQuery: searchTerm.trim(),
+                              productId: item.id,
+                            });
+                          }
+                          setSearchOpen(false);
+                        }}
+                        className="flex items-center gap-3 p-2.5 border border-[#E7E1D8] hover:border-[var(--brand-accent)] bg-[#FAF8F5] transition-colors"
+                      >
+                        <img
+                          src={buildCloudinaryUrl(item.imageUrl, 400)}
+                          alt={item.name}
+                          className="w-14 h-16 object-cover bg-[#F3EFE9] shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--brand-accent)]">
+                            {item.categoryName}
+                          </p>
+                          <p className="text-sm font-medium text-[#1C1917] truncate">
+                            {item.name}
+                          </p>
+                          <p className="text-xs font-semibold text-[#57534E] mt-0.5">
+                            {formatINR(item.basePricePaise)}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#78716C]">
+                    {searching ? "Searching catalogue..." : "No matching pieces found. Try a broader term or browse categories above."}
+                  </p>
+                )}
+
+                {searchTerm.trim() ? (
+                  <div className="pt-2 border-t border-[#F3EFE9] flex justify-between items-center text-xs">
+                    <span className="text-[#78716C]">
+                      {searching ? "Updating results..." : "Fuzzy & multi-attribute search active"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        trackAnalyticsClient({
+                          eventType: "SEARCH",
+                          searchQuery: searchTerm.trim(),
+                        });
+                        setSearchOpen(false);
+                        router.push(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
+                    >
+                      View all results <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -256,9 +435,13 @@ export function SiteHeader({
                   All Products
                 </Link>
                 <div className="pt-2 border-t border-[#E7E1D8]">
-                  <p className="text-[11px] uppercase tracking-[0.15em] text-[#78716C] mb-2">
-                    Categories
-                  </p>
+                  <Link
+                    href="/categories"
+                    onClick={() => setMobileOpen(false)}
+                    className="block text-[11px] uppercase tracking-[0.15em] text-[var(--brand-accent)] font-semibold mb-2"
+                  >
+                    All Categories
+                  </Link>
                   {categories.map((cat) => (
                     <Link
                       key={cat.id}
@@ -271,9 +454,13 @@ export function SiteHeader({
                   ))}
                 </div>
                 <div className="pt-2 border-t border-[#E7E1D8]">
-                  <p className="text-[11px] uppercase tracking-[0.15em] text-[#78716C] mb-2">
-                    Collections
-                  </p>
+                  <Link
+                    href="/collections"
+                    onClick={() => setMobileOpen(false)}
+                    className="block text-[11px] uppercase tracking-[0.15em] text-[var(--brand-accent)] font-semibold mb-2"
+                  >
+                    All Collections
+                  </Link>
                   {collections.map((col) => (
                     <Link
                       key={col.id}

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { buildCloudinaryUrl, formatINR } from "@repo/utils";
+import { ArrowUpRight, Play } from "lucide-react";
+import { buildCloudinaryUrl, formatINR, isVideoMedia } from "@repo/utils";
 
 export interface ProductCardData {
   id: string;
@@ -11,12 +11,15 @@ export interface ProductCardData {
   basePricePaise: number;
   originalPricePaise: number | null;
   category: { name: string; slug: string };
-  images: Array<{ secureUrl: string; altText: string }>;
+  images: Array<{ secureUrl: string; altText: string; format?: string }>;
   variants: Array<{ id: string; name: string }>;
 }
 
 export function ProductCard({ product }: { product: ProductCardData }) {
-  const primaryImage = product.images[0];
+  const primaryImage =
+    product.images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ??
+    product.images[0];
+  const hasVideo = product.images.some((m) => isVideoMedia(m.secureUrl, m.format));
   const imageSrc = primaryImage
     ? buildCloudinaryUrl(primaryImage.secureUrl, 800)
     : "/images/hero-bridal-atelier.svg";
@@ -40,6 +43,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-[#57534E]">
           {product.category.name}
         </span>
+        {hasVideo ? (
+          <span className="absolute top-3 right-3 bg-[#2C1810]/85 text-[#FAF8F5] backdrop-blur-sm px-2 py-1 text-[10px] uppercase tracking-[0.14em] inline-flex items-center gap-1">
+            <Play className="w-2.5 h-2.5 fill-current" />
+            Video
+          </span>
+        ) : null}
       </Link>
 
       <div className="p-5 flex-1 flex flex-col justify-between gap-4">

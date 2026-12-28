@@ -18,7 +18,7 @@ export const productImageInputSchema = z.object({
   width: z.number().int().positive().max(10000),
   height: z.number().int().positive().max(10000),
   format: z.string().trim().max(24),
-  fileSizeBytes: z.number().int().nonnegative().max(20_000_000),
+  fileSizeBytes: z.number().int().nonnegative().max(100_000_000),
   altText: z.string().trim().max(240).default(""),
   displayOrder: z.number().int().min(0).default(0),
   isPrimary: z.boolean().default(false),
@@ -64,19 +64,21 @@ export const updateProductSchema = createProductSchema.partial();
 
 export const productFilterQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
+  q: z.string().trim().max(120).optional(),
   category: z.string().trim().max(120).optional(),
   collection: z.string().trim().max(120).optional(),
   minPricePaise: z.coerce.number().int().nonnegative().optional(),
   maxPricePaise: z.coerce.number().int().positive().optional(),
   color: z.string().trim().max(60).optional(),
   fabric: z.string().trim().max(60).optional(),
+  craft: z.string().trim().max(60).optional(),
   size: z.string().trim().max(60).optional(),
   featured: z
     .enum(["true", "false"])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === "true")),
   sort: z
-    .enum(["featured", "newest", "price_asc", "price_desc", "name_asc"])
+    .enum(["featured", "relevance", "newest", "price_asc", "price_desc", "name_asc"])
     .default("featured"),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(48).default(12),

@@ -29,6 +29,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:cloudinary": "tsx prisma/seed-cloudinary.ts",
     "db:seed:12k": "tsx prisma/seed-12k.ts",
     "admin:create": "tsx src/create-admin.ts",
     "typecheck": "tsc --noEmit",

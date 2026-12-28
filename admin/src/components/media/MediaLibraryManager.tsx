@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Upload, Trash2, Copy, Check } from "lucide-react";
+import { buildCloudinaryUrl, isVideoMedia } from "@repo/utils";
 
 interface MediaRow {
   id: string;
@@ -70,7 +71,7 @@ export function MediaLibraryManager({
         fd.append("folder", sig.folder);
 
         const upRes = await fetch(
-          `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`,
+          `https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`,
           { method: "POST", body: fd }
         );
         if (!upRes.ok) continue;
@@ -123,11 +124,11 @@ export function MediaLibraryManager({
 
         <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2C1810] text-white text-sm font-medium cursor-pointer">
           <Upload className="w-4 h-4" />
-          {uploading ? "Uploading..." : "Upload Images"}
+          {uploading ? "Uploading..." : "Upload Media"}
           <input
             type="file"
             multiple
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
             onChange={(e) => handleUploadFiles(e.target.files)}
             className="hidden"
           />
@@ -153,11 +154,22 @@ export function MediaLibraryManager({
             className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col"
           >
             <div className="aspect-[4/5] bg-slate-100">
-              <img
-                src={item.secureUrl}
-                alt={item.altText}
-                className="w-full h-full object-cover"
-              />
+              {isVideoMedia(item.secureUrl, item.format) ? (
+                <video
+                  src={item.secureUrl}
+                  poster={buildCloudinaryUrl(item.secureUrl, 400)}
+                  controls
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <img
+                  src={buildCloudinaryUrl(item.secureUrl, 400)}
+                  alt={item.altText}
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
             <div className="p-3 space-y-2 text-xs">
               <p className="font-medium text-slate-900 truncate">{item.altText || item.cloudinaryPublicId}</p>

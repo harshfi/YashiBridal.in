@@ -13,16 +13,19 @@ export function createPrismaClient(connectionString?: string): PrismaClient {
     throw new Error("DATABASE_URL environment variable is required to initialize PrismaClient.");
   }
 
+  // Always reuse a single pg.Pool per process (in both development and production)
+  // so SSR/RSC requests and serverless invocations do not leak pools and hit max_connections.
+  const shouldCacheGlobal = !connectionString;
   const pool =
-    globalForPrisma.pgPool ??
+    (shouldCacheGlobal ? globalForPrisma.pgPool : undefined) ??
     new pg.Pool({
       connectionString: url,
-      max: process.env.NODE_ENV === "production" ? 10 : 15,
+      max: process.env.NODE_ENV === "production" ? 5 : 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
     });
 
-  if (process.env.NODE_ENV !== "production") {
+  if (shouldCacheGlobal) {
     globalForPrisma.pgPool = pool;
   }
 
@@ -36,9 +39,7 @@ export function createPrismaClient(connectionString?: string): PrismaClient {
 function getOrCreatePrismaClient(): PrismaClient {
   if (globalForPrisma.prisma) return globalForPrisma.prisma;
   const instance = createPrismaClient();
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.prisma = instance;
-  }
+  globalForPrisma.prisma = instance;
   return instance;
 }
 

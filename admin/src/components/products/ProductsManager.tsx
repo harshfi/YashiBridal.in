@@ -9,7 +9,7 @@ import {
   createColumnHelper,
 } from "@tanstack/react-table";
 import { Plus, Pencil, Archive, Check, X, Upload, Star } from "lucide-react";
-import { formatINR, rupeesToPaise, paiseToRupees, slugify } from "@repo/utils";
+import { buildCloudinaryUrl, formatINR, rupeesToPaise, paiseToRupees, slugify } from "@repo/utils";
 
 interface ProductRow {
   id: string;
@@ -241,7 +241,7 @@ export function ProductsManager({
       fd.append("folder", sig.folder);
 
       const uploadRes = await fetch(
-        `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`,
+        `https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`,
         { method: "POST", body: fd }
       );
       if (!uploadRes.ok) {
@@ -399,7 +399,7 @@ export function ProductsManager({
               <div className="w-10 h-12 bg-slate-100 rounded overflow-hidden shrink-0">
                 {row.images[0] ? (
                   <img
-                    src={row.images[0].secureUrl}
+                    src={buildCloudinaryUrl(row.images[0].secureUrl, 400)}
                     alt={row.name}
                     className="w-full h-full object-cover"
                   />
@@ -839,7 +839,7 @@ export function ProductsManager({
                 <div className="flex flex-wrap gap-3 pt-2">
                   {images.map((img, idx) => (
                     <div key={img.cloudinaryPublicId} className="relative w-20 h-24 border rounded overflow-hidden">
-                      <img src={img.secureUrl} alt={img.altText} className="w-full h-full object-cover" />
+                      <img src={buildCloudinaryUrl(img.secureUrl, 400)} alt={img.altText} className="w-full h-full object-cover" />
                       {idx === 0 ? (
                         <span className="absolute top-1 left-1 bg-[#2C1810] text-white text-[9px] px-1 rounded">
                           Primary

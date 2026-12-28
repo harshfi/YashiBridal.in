@@ -1,7 +1,12 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
-import { buildCloudinaryUrl, formatINR, safeCreateWhatsAppLink } from "@repo/utils";
+import {
+  buildCloudinaryUrl,
+  formatINR,
+  isVideoMedia,
+  safeCreateWhatsAppLink,
+} from "@repo/utils";
 import {
   getCachedCategories,
   getCachedCollections,
@@ -230,9 +235,14 @@ export default async function HomePage() {
               <div className="lg:col-span-6">
                 <Product3DShowcase
                   modelUrl={spotlightProduct.model3d?.modelUrl ?? null}
-                  posterUrl={
-                    spotlightProduct.images[0]?.secureUrl || "/images/hero-bridal-atelier.svg"
-                  }
+                  posterUrl={buildCloudinaryUrl(
+                    spotlightProduct.images.find(
+                      (img) => !isVideoMedia(img.secureUrl, img.format)
+                    )?.secureUrl ??
+                      spotlightProduct.images[0]?.secureUrl ??
+                      "/images/hero-bridal-atelier.svg",
+                    1200
+                  )}
                   altText={spotlightProduct.name}
                   className="aspect-[4/5] max-w-lg mx-auto"
                 />
