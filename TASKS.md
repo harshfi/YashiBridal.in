@@ -33,9 +33,9 @@
 - [x] Implement Appearance (`/appearance`), Settings (`/settings`), Audit Logs (`/audit-logs`), Analytics (`/analytics`)
 
 ## Phase 5: Contact Management, Consent & Segmentation (`admin/`)
-- [ ] Implement `/contacts` server-paginated table, E.164 normalization, suppression & consent views, CSV export
-- [ ] Implement CSV/XLSX bulk import (12,000+ rows) with column mapping, preview, batched writes, error report
-- [ ] Implement `/segments` reusable dynamic segmentation with server counts
+- [x] Implement `/contacts` server-paginated table, E.164 normalization, suppression & consent views, CSV export
+- [x] Implement CSV/XLSX bulk import (12,000+ rows) with column mapping, preview, batched writes, error report
+- [x] Implement `/segments` reusable dynamic segmentation with server counts
 
 ## Phase 6: WhatsApp Integration, Templates, Webhooks & Inbox (`admin/`)
 - [ ] Implement `/templates` sync, preview, variable mapping, creation
