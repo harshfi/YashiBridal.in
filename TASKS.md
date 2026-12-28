@@ -18,19 +18,19 @@
 - [x] Implement `packages/services` (13 domain service modules)
 
 ## Phase 3 & 8: Customer Storefront & 3D Showcase (`client/`)
-- [ ] Implement design system tokens, typography, and dynamic StoreSettings loader
-- [ ] Implement sticky Header, Mobile Drawer, Search, Footer
-- [ ] Implement Homepage with immediate-LCP Hero + progressive R3F 3D showcase + all editorial sections
-- [ ] Implement `/products`, `/categories/[slug]`, `/collections/[slug]`, `/search` with server-side filters & pagination
-- [ ] Implement `/products/[slug]` with gallery zoom, optional 3D viewer, variants, requested qty, `wa.me` Order on WhatsApp, SEO JSON-LD
-- [ ] Implement `/about`, `/contact`, `/privacy` (with opt-in subscription), `/api/analytics/event`, `/api/subscribe`, `/api/revalidate`, `/api/health`, `sitemap.ts`, `robots.ts`
+- [x] Implement design system tokens, typography, and dynamic StoreSettings loader
+- [x] Implement sticky Header, Mobile Drawer, Search, Footer
+- [x] Implement Homepage with immediate-LCP Hero + progressive R3F 3D showcase + all editorial sections
+- [x] Implement `/products`, `/categories/[slug]`, `/collections/[slug]`, `/search` with server-side filters & pagination
+- [x] Implement `/products/[slug]` with gallery zoom, optional 3D viewer, variants, requested qty, `wa.me` Order on WhatsApp, SEO JSON-LD
+- [x] Implement `/about`, `/contact`, `/privacy` (with opt-in subscription), `/api/analytics/event`, `/api/subscribe`, `/api/revalidate`, `/api/health`, `sitemap.ts`, `robots.ts`
 
 ## Phase 4: Administrative Catalogue & Settings (`admin/`)
-- [ ] Implement Admin Auth (`/login`), RBAC guards, collapsible sidebar layout
-- [ ] Implement Dashboard overview (`/`) with real DB metrics & Recharts
-- [ ] Implement Products, Categories, Collections CRUD + cross-app revalidation triggers
-- [ ] Implement Cloudinary signed upload & Media Library (`/media`)
-- [ ] Implement Appearance (`/appearance`), Settings (`/settings`), Audit Logs (`/audit-logs`), Analytics (`/analytics`)
+- [x] Implement Admin Auth (`/login`), RBAC guards, collapsible sidebar layout
+- [x] Implement Dashboard overview (`/`) with real DB metrics & Recharts
+- [x] Implement Products, Categories, Collections CRUD + cross-app revalidation triggers
+- [x] Implement Cloudinary signed upload & Media Library (`/media`)
+- [x] Implement Appearance (`/appearance`), Settings (`/settings`), Audit Logs (`/audit-logs`), Analytics (`/analytics`)
 
 ## Phase 5: Contact Management, Consent & Segmentation (`admin/`)
 - [ ] Implement `/contacts` server-paginated table, E.164 normalization, suppression & consent views, CSV export
