@@ -213,6 +213,26 @@ async function main() {
       });
     }
 
+    const variants = await prisma.variant.findMany({
+      where: { productId: prod.id },
+      orderBy: { displayOrder: "asc" },
+      select: { id: true, attributes: true },
+    });
+    for (let vIdx = 0; vIdx < variants.length; vIdx++) {
+      const variant = variants[vIdx]!;
+      const existingAttrs = (variant.attributes ?? {}) as Record<string, string>;
+      const variantImg = assignedImages[vIdx % assignedImages.length]!;
+      await prisma.variant.update({
+        where: { id: variant.id },
+        data: {
+          attributes: {
+            ...existingAttrs,
+            imageUrl: variantImg.secure_url,
+          },
+        },
+      });
+    }
+
     await prisma.productModel.updateMany({
       where: { productId: prod.id },
       data: { posterImageUrl: assignedImages[0]!.secure_url },
