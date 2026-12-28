@@ -1,0 +1,692 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum AdminRole {
+  SUPER_ADMIN
+  CATALOG_MANAGER
+  CAMPAIGN_MANAGER
+  ANALYST
+}
+
+enum ConsentStatus {
+  UNKNOWN
+  OPTED_IN
+  OPTED_OUT
+}
+
+enum TemplateCategory {
+  MARKETING
+  UTILITY
+  AUTHENTICATION
+}
+
+enum TemplateApprovalStatus {
+  APPROVED
+  PENDING
+  REJECTED
+  PAUSED
+  DISABLED
+  IN_APPEAL
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  QUEUED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum RecipientStatus {
+  QUEUED
+  PROCESSING
+  SUBMITTED
+  SENT
+  DELIVERED
+  READ
+  RETRY_SCHEDULED
+  FAILED
+  SKIPPED
+  CANCELLED
+  UNKNOWN
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum AnalyticsEventType {
+  PRODUCT_VIEW
+  CATEGORY_VIEW
+  COLLECTION_VIEW
+  SEARCH
+  PRODUCT_SHARE
+  WHATSAPP_ORDER_CLICK
+  WHATSAPP_SUPPORT_CLICK
+  CAMPAIGN_REFERRAL
+}
+
+enum HomepageSectionType {
+  HERO
+  FEATURED_COLLECTIONS
+  SHOP_BY_CATEGORY
+  FEATURED_PRODUCTS
+  NEW_ARRIVALS
+  PRODUCT_SPOTLIGHT
+  PROMOTIONAL_BANNER
+  EDITORIAL_STORY
+  WHATSAPP_CTA
+}
+
+// ==========================================
+// AUTHENTICATION (Better Auth + Admin RBAC)
+// ==========================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          AdminRole @default(CATALOG_MANAGER)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  campaigns     Campaign[]      @relation("CampaignCreatedBy")
+  imports       ContactImport[] @relation("ImportCreatedBy")
+  auditLogs     AdminAuditLog[]
+  conversations Conversation[]  @relation("ConversationAssignedTo")
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ==========================================
+// PRODUCT CATALOGUE (No Cart/Order/Inventory)
+// ==========================================
+
+model Category {
+  id             String    @id @default(cuid())
+  name           String
+  slug           String    @unique
+  description    String    @default("")
+  imageUrl       String?
+  displayOrder   Int       @default(0)
+  isActive       Boolean   @default(true)
+  isArchived     Boolean   @default(false)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  products Product[]
+
+  @@index([isActive, isArchived, displayOrder])
+}
+
+model Collection {
+  id             String              @id @default(cuid())
+  name           String
+  slug           String              @unique
+  description    String              @default("")
+  imageUrl       String?
+  isFeatured     Boolean             @default(false)
+  isActive       Boolean             @default(true)
+  isArchived     Boolean             @default(false)
+  displayOrder   Int                 @default(0)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  products ProductCollection[]
+
+  @@index([isActive, isFeatured, displayOrder])
+}
+
+model Product {
+  id                 String              @id @default(cuid())
+  slug               String              @unique
+  name               String
+  shortDescription   String
+  fullDescription    String
+  basePricePaise     Int
+  originalPricePaise Int?
+  categoryId         String
+  category           Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  attributes         Json                @default("{}")
+  specifications     Json                @default("{}")
+  isActive           Boolean             @default(true)
+  isFeatured         Boolean             @default(false)
+  isArchived         Boolean             @default(false)
+  seoTitle           String?
+  seoDescription     String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  variants        Variant[]
+  images          ProductImage[]
+  model3d         ProductModel?
+  collections     ProductCollection[]
+  analyticsEvents AnalyticsEvent[]
+
+  @@index([categoryId])
+  @@index([isActive, isArchived])
+  @@index([isFeatured, isActive])
+  @@index([createdAt])
+  @@index([basePricePaise])
+}
+
+model ProductCollection {
+  productId    String
+  collectionId String
+  displayOrder Int        @default(0)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+  @@index([collectionId])
+}
+
+model Variant {
+  id                 String   @id @default(cuid())
+  productId          String
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku                String?  @unique
+  name               String
+  attributes         Json     @default("{}")
+  priceOverridePaise Int?
+  isActive           Boolean  @default(true)
+  displayOrder       Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([productId, isActive, displayOrder])
+}
+
+model ProductImage {
+  id                 String   @id @default(cuid())
+  productId          String?
+  product            Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  cloudinaryPublicId String   @unique
+  secureUrl          String
+  width              Int
+  height             Int
+  format             String
+  fileSizeBytes      Int
+  altText            String   @default("")
+  displayOrder       Int      @default(0)
+  isPrimary          Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  @@index([productId, displayOrder])
+}
+
+model ProductModel {
+  id             String   @id @default(cuid())
+  productId      String   @unique
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  modelUrl       String
+  format         String   @default("GLB")
+  posterImageUrl String?
+  fileSizeBytes  Int?
+  altDescription String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// ==========================================
+// CONTACTS, CONSENT & SEGMENTATION
+// ==========================================
+
+model Contact {
+  id                 String        @id @default(cuid())
+  name               String
+  normalizedPhone    String        @unique
+  email              String?
+  country            String        @default("IN")
+  city               String?
+  source             String        @default("MANUAL")
+  consentStatus      ConsentStatus @default(UNKNOWN)
+  consentTimestamp   DateTime?
+  consentSource      String?
+  consentEvidenceRef String?
+  unsubscribeAt      DateTime?
+  isSuppressed       Boolean       @default(false)
+  suppressionReason  String?
+  isArchived         Boolean       @default(false)
+  importId           String?
+  contactImport      ContactImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  tags               ContactTagAssignment[]
+  consentEvents      ConsentEvent[]
+  campaignRecipients CampaignRecipient[]
+  conversations      Conversation[]
+
+  @@index([consentStatus, isSuppressed, isArchived])
+  @@index([source])
+  @@index([country])
+  @@index([createdAt])
+  @@index([importId])
+}
+
+model ContactTag {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  color       String   @default("#A67C52")
+  createdAt   DateTime @default(now())
+
+  assignments ContactTagAssignment[]
+}
+
+model ContactTagAssignment {
+  contactId String
+  tagId     String
+  contact   Contact    @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  tag       ContactTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contactId, tagId])
+  @@index([tagId])
+}
+
+model ContactSegment {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String   @default("")
+  rules       Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ConsentEvent {
+  id            String        @id @default(cuid())
+  contactId     String
+  contact       Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  previousState ConsentStatus
+  newState      ConsentStatus
+  source        String
+  evidenceRef   String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+
+  @@index([contactId, createdAt])
+}
+
+model ContactImport {
+  id                String   @id @default(cuid())
+  fileName          String
+  fileType          String
+  totalRows         Int      @default(0)
+  createdCount      Int      @default(0)
+  updatedCount      Int      @default(0)
+  duplicateCount    Int      @default(0)
+  invalidCount      Int      @default(0)
+  skippedOptOutCount Int     @default(0)
+  duplicateStrategy String   @default("SKIP")
+  status            String   @default("COMPLETED")
+  errorReportCsv    String?
+  createdById       String?
+  createdBy         User?    @relation("ImportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+
+  contacts Contact[]
+
+  @@index([createdAt])
+}
+
+model SuppressionEntry {
+  id              String   @id @default(cuid())
+  normalizedPhone String   @unique
+  reason          String
+  source          String
+  createdAt       DateTime @default(now())
+}
+
+// ==========================================
+// WHATSAPP MARKETING & DURABLE QUEUE
+// ==========================================
+
+model WhatsAppTemplate {
+  id             String                 @id @default(cuid())
+  metaTemplateId String?                @unique
+  name           String
+  language       String                 @default("en")
+  category       TemplateCategory
+  approvalStatus TemplateApprovalStatus @default(PENDING)
+  headerType     String                 @default("NONE")
+  headerText     String?
+  bodyText       String
+  footerText     String?
+  buttons        Json                   @default("[]")
+  variables      Json                   @default("[]")
+  lastSyncedAt   DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  campaigns Campaign[]
+
+  @@unique([name, language])
+  @@index([approvalStatus])
+}
+
+model Campaign {
+  id                      String           @id @default(cuid())
+  name                    String
+  description             String           @default("")
+  purpose                 String           @default("COLLECTION_LAUNCH")
+  templateId              String
+  template                WhatsAppTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  templateSnapshot        Json
+  status                  CampaignStatus   @default(DRAFT)
+  audienceConfig          Json
+  variableMappings        Json             @default("[]")
+  headerMediaUrl          String?
+  scheduledAt             DateTime?
+  timezone                String           @default("Asia/Kolkata")
+  startedAt               DateTime?
+  completedAt             DateTime?
+  totalSelectedCount      Int              @default(0)
+  eligibleCount           Int              @default(0)
+  excludedDuplicateCount  Int              @default(0)
+  excludedInvalidCount    Int              @default(0)
+  excludedOptedOutCount   Int              @default(0)
+  excludedSuppressedCount Int              @default(0)
+  excludedConsentCount    Int              @default(0)
+  estimatedCostPaise      Int              @default(0)
+  budgetCapPaise          Int?
+  isDryRun                Boolean          @default(false)
+  launchIdempotencyKey    String?          @unique
+  createdById             String?
+  createdBy               User?            @relation("CampaignCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  recipients CampaignRecipient[]
+
+  @@index([status, scheduledAt])
+  @@index([createdAt])
+}
+
+model CampaignRecipient {
+  id                String          @id @default(cuid())
+  campaignId        String
+  campaign          Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId         String
+  contact           Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  recipientPhone    String
+  recipientName     String
+  variableSnapshot  Json            @default("{}")
+  status            RecipientStatus @default(QUEUED)
+  attemptCount      Int             @default(0)
+  maxAttempts       Int             @default(3)
+  nextAttemptAt     DateTime        @default(now())
+  workerId          String?
+  leaseExpiresAt    DateTime?
+  providerMessageId String?         @unique
+  submittedAt       DateTime?
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  failureCode       String?
+  failureReason     String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  attempts MessageAttempt[]
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId, status])
+  @@index([status, nextAttemptAt])
+  @@index([leaseExpiresAt])
+  @@index([createdAt])
+}
+
+model MessageAttempt {
+  id                  String            @id @default(cuid())
+  campaignRecipientId String
+  campaignRecipient   CampaignRecipient @relation(fields: [campaignRecipientId], references: [id], onDelete: Cascade)
+  attemptNumber       Int
+  outcome             String
+  providerMessageId   String?
+  httpStatus          Int?
+  errorCode           String?
+  errorMessage        String?
+  durationMs          Int?
+  createdAt           DateTime          @default(now())
+
+  @@index([campaignRecipientId, attemptNumber])
+}
+
+model WebhookEvent {
+  id                String                  @id @default(cuid())
+  dedupeKey         String                  @unique
+  eventType         String
+  providerMessageId String?
+  processingStatus  WebhookProcessingStatus @default(RECEIVED)
+  summary           Json                    @default("{}")
+  errorMessage      String?
+  receivedAt        DateTime                @default(now())
+  processedAt       DateTime?
+
+  @@index([providerMessageId])
+  @@index([receivedAt])
+}
+
+model Conversation {
+  id                   String    @id @default(cuid())
+  contactId            String?
+  contact              Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  normalizedPhone      String    @unique
+  displayName          String
+  lastMessagePreview   String    @default("")
+  lastMessageAt        DateTime  @default(now())
+  lastInboundAt        DateTime?
+  unreadCount          Int       @default(0)
+  assignedToId         String?
+  assignedTo           User?     @relation("ConversationAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  messages Message[]
+
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id                String                @id @default(cuid())
+  conversationId    String
+  conversation      Conversation          @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction         MessageDirection
+  messageType       String                @default("TEXT")
+  body              String
+  mediaUrl          String?
+  providerMessageId String?               @unique
+  status            MessageDeliveryStatus @default(SENT)
+  errorReason       String?
+  createdAt         DateTime              @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// ==========================================
+// STORE SETTINGS, APPEARANCE, ANALYTICS, AUDIT
+// ==========================================
+
+model StoreSettings {
+  id                      String   @id @default("default")
+  brandName               String
+  brandTagline            String
+  logoUrl                 String?
+  faviconUrl              String?
+  primaryColor            String   @default("#2C1810")
+  accentColor             String   @default("#A67C52")
+  announcementBarText     String   @default("")
+  announcementBarEnabled  Boolean  @default(true)
+  heroHeadline            String
+  heroDescription         String
+  heroImageUrl            String?
+  heroModelUrl            String?
+  heroCtaLabel            String   @default("Explore Catalogue")
+  heroSecondaryCtaLabel   String   @default("Enquire on WhatsApp")
+  whatsappEnquiryNumber   String
+  businessPhone           String
+  businessEmail           String
+  businessAddress         String
+  businessHours           String
+  socialLinks             Json     @default("{}")
+  promotionalBanner       Json     @default("{}")
+  defaultEnquiryTemplate  String
+  aboutContent            String
+  privacyNoticeContent    String
+  campaignTimezone        String   @default("Asia/Kolkata")
+  campaignConcurrency     Int      @default(5)
+  campaignDailyBudgetPaise Int     @default(1500000)
+  campaignMaxBudgetPaise  Int      @default(1500000)
+  campaignMaxRecipients   Int      @default(25000)
+  analyticsRetentionDays  Int      @default(180)
+  messageRetentionDays    Int      @default(365)
+  subscriptionEnabled     Boolean  @default(true)
+  updatedAt               DateTime @updatedAt
+}
+
+model HomepageSection {
+  id           String              @id @default(cuid())
+  sectionType  HomepageSectionType @unique
+  title        String
+  subtitle     String              @default("")
+  isVisible    Boolean             @default(true)
+  displayOrder Int                 @default(0)
+  config       Json                @default("{}")
+  updatedAt    DateTime            @updatedAt
+
+  @@index([displayOrder])
+}
+
+model AnalyticsEvent {
+  id           String             @id @default(cuid())
+  eventType    AnalyticsEventType
+  productId    String?
+  product      Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  collectionId String?
+  campaignId   String?
+  searchQuery  String?
+  path         String?
+  utmSource    String?
+  utmCampaign  String?
+  createdAt    DateTime           @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([productId, eventType])
+  @@index([campaignId])
+  @@index([createdAt])
+}
+
+model DailyAnalyticsAggregate {
+  id                  String   @id @default(cuid())
+  date                DateTime @db.Date
+  productViews        Int      @default(0)
+  categoryViews       Int      @default(0)
+  searchCount         Int      @default(0)
+  whatsappOrderClicks Int      @default(0)
+  whatsappSupportClicks Int    @default(0)
+  campaignReferrals   Int      @default(0)
+  updatedAt           DateTime @updatedAt
+
+  @@unique([date])
+}
+
+model AdminAuditLog {
+  id           String   @id @default(cuid())
+  actorUserId  String?
+  actor        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorEmail   String?
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([resourceType, resourceId])
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+}

@@ -3,19 +3,19 @@
 ## Phase 1: Monorepo Foundation
 - [x] Inspect workspace and verify latest SDKs/documentation
 - [x] Create `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `TASKS.md`
-- [ ] Configure root `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.npmrc`, TypeScript & ESLint/Prettier configs (no Docker)
-- [ ] Scaffold `packages/*` (`types`, `config`, `utils`, `validators`, `database`, `auth`, `integrations`, `services`, `campaign-worker`)
-- [ ] Scaffold `client/` and `admin/` Next.js 16 applications
-- [ ] Provision native/cloud PostgreSQL database connections (`DATABASE_URL` & `TEST_DATABASE_URL`) without Docker
+- [x] Configure root `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.npmrc`, TypeScript & ESLint/Prettier configs (no Docker)
+- [x] Scaffold `packages/*` (`types`, `config`, `utils`, `validators`, `database`, `auth`, `integrations`, `services`, `campaign-worker`)
+- [x] Scaffold `client/` and `admin/` Next.js 16 applications
+- [x] Provision native/cloud PostgreSQL database connections (`DATABASE_URL` & `TEST_DATABASE_URL`) without Docker
 
 ## Phase 2: Database Schema & Core Backend
-- [ ] Author `packages/database/prisma/schema.prisma` and `prisma.config.ts`
-- [ ] Run initial Prisma migration and generate client
-- [ ] Implement `seed.ts`, `seed-12k.ts`, and `admin:create` CLI
-- [ ] Implement `packages/utils`, `packages/validators`, `packages/config`
-- [ ] Implement `packages/auth` (Better Auth + RBAC)
-- [ ] Implement `packages/integrations` (Cloudinary + Meta WhatsApp Cloud API + Mock Adapter)
-- [ ] Implement `packages/services` (13 domain service modules)
+- [x] Author `packages/database/prisma/schema.prisma` and `prisma.config.ts`
+- [x] Run initial Prisma migration and generate client
+- [x] Implement `seed.ts`, `seed-12k.ts`, and `admin:create` CLI
+- [x] Implement `packages/utils`, `packages/validators`, `packages/config`
+- [x] Implement `packages/auth` (Better Auth + RBAC)
+- [x] Implement `packages/integrations` (Cloudinary + Meta WhatsApp Cloud API + Mock Adapter)
+- [x] Implement `packages/services` (13 domain service modules)
 
 ## Phase 3 & 8: Customer Storefront & 3D Showcase (`client/`)
 - [ ] Implement design system tokens, typography, and dynamic StoreSettings loader

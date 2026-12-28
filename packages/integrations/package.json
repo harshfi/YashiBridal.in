@@ -1,0 +1,27 @@
+{
+  "name": "@repo/integrations",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cloudinary": "./src/cloudinary.ts",
+    "./whatsapp": "./src/whatsapp.ts",
+    "./revalidation": "./src/revalidation.ts"
+  },
+  "dependencies": {
+    "@repo/config": "workspace:*",
+    "@repo/types": "workspace:*",
+    "@repo/utils": "workspace:*",
+    "cloudinary": "^2.12.1"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}
