@@ -1,6 +1,8 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Play } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { buildCloudinaryUrl, formatINR, isVideoMedia } from "@repo/utils";
 
 export interface ProductCardData {
@@ -16,17 +18,30 @@ export interface ProductCardData {
 }
 
 export function ProductCard({ product }: { product: ProductCardData }) {
-  const primaryImage =
-    product.images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ??
-    product.images[0];
+  const stillImages = product.images.filter(
+    (m) => !isVideoMedia(m.secureUrl, m.format)
+  );
+  const gallery =
+    stillImages.length > 0
+      ? stillImages
+      : product.images.length > 0
+        ? product.images
+        : [{ secureUrl: "/images/hero-bridal-atelier.svg", altText: product.name }];
+
+  const [imgIdx, setImgIdx] = useState(0);
+  const currentImg = gallery[imgIdx] ?? gallery[0]!;
   const hasVideo = product.images.some((m) => isVideoMedia(m.secureUrl, m.format));
-  const imageSrc = primaryImage
-    ? buildCloudinaryUrl(primaryImage.secureUrl, 800)
-    : "/images/hero-bridal-atelier.svg";
+  const imageSrc = buildCloudinaryUrl(currentImg.secureUrl, 800);
 
   const hasValidOriginal =
     product.originalPricePaise !== null &&
     product.originalPricePaise > product.basePricePaise;
+
+  const stepPhoto = (e: React.MouseEvent, delta: -1 | 1) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setImgIdx((prev) => (prev + delta + gallery.length) % gallery.length);
+  };
 
   return (
     <article className="group flex flex-col bg-white border border-[#E7E1D8] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_-12px_rgba(28,25,23,0.12)]">
@@ -36,7 +51,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       >
         <img
           src={imageSrc}
-          alt={primaryImage?.altText || product.name}
+          alt={currentImg.altText || product.name}
           loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
@@ -48,6 +63,37 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             <Play className="w-2.5 h-2.5 fill-current" />
             Video
           </span>
+        ) : null}
+
+        {gallery.length > 1 ? (
+          <>
+            <button
+              type="button"
+              onClick={(e) => stepPhoto(e, -1)}
+              aria-label={`Previous photo of ${product.name}`}
+              className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => stepPhoto(e, 1)}
+              aria-label={`Next photo of ${product.name}`}
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+            <div className="absolute bottom-2.5 inset-x-0 flex justify-center gap-1 pointer-events-none">
+              {gallery.slice(0, 5).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1 rounded-full transition-all ${
+                    imgIdx === idx ? "w-4 bg-white" : "w-1 bg-white/55"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
         ) : null}
       </Link>
 

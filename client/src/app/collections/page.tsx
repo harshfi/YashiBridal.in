@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buildCloudinaryUrl } from "@repo/utils";
 import { getCachedCollections } from "@/lib/storefront";
+import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 
 export const revalidate = 300;
 
@@ -14,6 +15,8 @@ export const metadata: Metadata = {
 
 export default async function CollectionsIndexPage() {
   const collections = await getCachedCollections(false);
+  const featured = collections.filter((c) => c.isFeatured);
+  const featuredPool = featured.length > 0 ? featured : collections;
 
   return (
     <div>
@@ -31,7 +34,53 @@ export default async function CollectionsIndexPage() {
         </div>
       </section>
 
+      {featuredPool.length > 0 ? (
+        <section className="bg-[#F3EFE9] border-b border-[#E7E1D8] py-12 sm:py-16">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+            <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#1C1917] mb-6">
+              Featured Collections Carousel
+            </h2>
+            <EditorialCarousel
+              label="Featured Collections Spotlight"
+              autoPlayMs={6000}
+              itemClassName="w-[84%] sm:w-[48%] lg:w-[31.8%] shrink-0 snap-start"
+            >
+              {featuredPool.map((col) => (
+                <Link
+                  key={col.id}
+                  href={`/collections/${col.slug}`}
+                  className="group relative aspect-[4/5] block overflow-hidden bg-[#2C1810] border border-[#E7E1D8]"
+                >
+                  {col.imageUrl ? (
+                    <img
+                      src={buildCloudinaryUrl(col.imageUrl, 800)}
+                      alt={col.name}
+                      className="w-full h-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-105"
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-6 text-white space-y-2">
+                    <span className="text-[11px] uppercase tracking-[0.18em] text-[#E5C89B]">
+                      Featured · {col._count.products} Pieces
+                    </span>
+                    <h3 className="font-editorial text-2xl sm:text-3xl font-medium">
+                      {col.name}
+                    </h3>
+                    {col.description ? (
+                      <p className="text-xs text-[#E7E1D8] line-clamp-2">{col.description}</p>
+                    ) : null}
+                  </div>
+                </Link>
+              ))}
+            </EditorialCarousel>
+          </div>
+        </section>
+      ) : null}
+
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16">
+        <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#1C1917] mb-8">
+          All Seasonal Capsules
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
           {collections.map((col) => (
             <Link
@@ -52,9 +101,9 @@ export default async function CollectionsIndexPage() {
                 <span className="text-[11px] uppercase tracking-[0.18em] text-[#E5C89B]">
                   {col._count.products} Pieces
                 </span>
-                <h2 className="font-editorial text-2xl sm:text-3xl font-medium">
+                <h3 className="font-editorial text-2xl sm:text-3xl font-medium">
                   {col.name}
-                </h2>
+                </h3>
                 {col.description ? (
                   <p className="text-xs text-[#E7E1D8] line-clamp-2">{col.description}</p>
                 ) : null}

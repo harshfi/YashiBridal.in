@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Share2, Minus, Plus, ZoomIn, X, Sparkles, Play } from "lucide-react";
+import { Check, Share2, Minus, Plus, ZoomIn, X, Sparkles, Play, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   buildCloudinaryUrl,
   buildCloudinaryVideoPosterUrl,
@@ -12,6 +12,7 @@ import {
 } from "@repo/utils";
 import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
 import { Product3DShowcase } from "@/components/three/Product3DShowcase";
+import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 import { ProductCard, type ProductCardData } from "./ProductCard";
 import { trackAnalyticsClient } from "@/lib/analytics-client";
 
@@ -203,7 +204,7 @@ export function ProductDetailView({
               className="aspect-[4/5] w-full"
             />
           ) : activeIsVideo ? (
-            <div className="relative aspect-[4/5] bg-[#1C1917] border border-[#E7E1D8] overflow-hidden">
+            <div className="relative aspect-[4/5] bg-[#1C1917] border border-[#E7E1D8] overflow-hidden group">
               <video
                 key={activeImage.secureUrl}
                 src={buildCloudinaryVideoUrl(activeImage.secureUrl)}
@@ -219,6 +220,28 @@ export function ProductDetailView({
                 <Play className="w-3 h-3 fill-current" />
                 Showcase Video
               </span>
+              {images.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
+                    }
+                    aria-label="Previous gallery media"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIdx((prev) => (prev + 1) % images.length)}
+                    aria-label="Next gallery media"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              ) : null}
             </div>
           ) : (
             <div className="relative aspect-[4/5] bg-[#F3EFE9] border border-[#E7E1D8] overflow-hidden group">
@@ -227,6 +250,28 @@ export function ProductDetailView({
                 alt={activeImage.altText || product.name}
                 className="w-full h-full object-cover"
               />
+              {images.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
+                    }
+                    aria-label="Previous gallery media"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIdx((prev) => (prev + 1) % images.length)}
+                    aria-label="Next gallery media"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setZoomOpen(true)}
@@ -449,17 +494,20 @@ export function ProductDetailView({
         </div>
       </div>
 
-      {/* Related Products */}
+      {/* Related Products Carousel */}
       {related.length > 0 ? (
         <section className="mt-20 pt-12 border-t border-[#E7E1D8]">
-          <h2 className="font-editorial text-3xl text-[#1C1917] mb-8">
+          <h2 className="font-editorial text-3xl text-[#1C1917] mb-6">
             Complementary Pieces
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <EditorialCarousel
+            label="Complementary Pieces"
+            itemClassName="w-[82%] sm:w-[46%] lg:w-[23.5%] shrink-0 snap-start"
+          >
             {related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
-          </div>
+          </EditorialCarousel>
         </section>
       ) : null}
 

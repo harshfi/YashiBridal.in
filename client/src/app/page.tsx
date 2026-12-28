@@ -15,7 +15,8 @@ import {
   getCachedNewestProducts,
   getCachedStoreSettings,
 } from "@/lib/storefront";
-import { HeroSection } from "@/components/home/HeroSection";
+import { HeroSection, type HeroSlide } from "@/components/home/HeroSection";
+import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 import { ProductCard } from "@/components/products/ProductCard";
 import { Product3DShowcase } from "@/components/three/Product3DShowcase";
 import { RevealSection } from "@/components/animations/RevealSection";
@@ -59,6 +60,25 @@ export default async function HomePage() {
     `Hello ${settings.brandName}! I would like assistance choosing an outfit.`
   );
 
+  const heroSlides: HeroSlide[] = [
+    ...(settings.heroImageUrl
+      ? [
+          {
+            imageUrl: settings.heroImageUrl,
+            eyebrow: settings.brandName,
+            title: "Jaipur Bridal Atelier",
+            href: "/products",
+          },
+        ]
+      : []),
+    ...collections.slice(0, 3).map((c) => ({
+      imageUrl: c.imageUrl || "/images/hero-bridal-atelier.svg",
+      eyebrow: "Featured Collection",
+      title: c.name,
+      href: `/collections/${c.slug}`,
+    })),
+  ];
+
   const renderSection = (section: (typeof orderedSections)[number]) => {
     switch (section.sectionType) {
       case "HERO":
@@ -73,6 +93,7 @@ export default async function HomePage() {
             heroImageUrl={settings.heroImageUrl}
             heroModelUrl={settings.heroModelUrl}
             whatsappNumber={settings.whatsappEnquiryNumber}
+            slides={heroSlides}
           />
         );
 
@@ -84,7 +105,7 @@ export default async function HomePage() {
             className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
           >
             <RevealSection>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <div>
                   <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
                     Curated Capsules
@@ -97,19 +118,23 @@ export default async function HomePage() {
                   ) : null}
                 </div>
                 <Link
-                  href="/products"
+                  href="/collections"
                   className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
                 >
-                  Explore All <ArrowRight className="w-3.5 h-3.5" />
+                  Explore All Collections <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <EditorialCarousel
+                label="Featured Collections"
+                autoPlayMs={6500}
+                itemClassName="w-[84%] sm:w-[48%] lg:w-[31.8%] shrink-0 snap-start"
+              >
                 {collections.map((col) => (
                   <Link
                     key={col.id}
                     href={`/collections/${col.slug}`}
-                    className="group relative aspect-[4/5] overflow-hidden bg-[#2C1810] border border-[#E7E1D8]"
+                    className="group relative aspect-[4/5] block overflow-hidden bg-[#2C1810] border border-[#E7E1D8]"
                   >
                     {col.imageUrl ? (
                       <img
@@ -131,7 +156,7 @@ export default async function HomePage() {
                     </div>
                   </Link>
                 ))}
-              </div>
+              </EditorialCarousel>
             </RevealSection>
           </section>
         );
@@ -145,21 +170,32 @@ export default async function HomePage() {
           >
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
               <RevealSection>
-                <div className="mb-10">
-                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
-                    Silhouettes & Weaves
-                  </p>
-                  <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                    {section.title}
-                  </h2>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
+                      Silhouettes & Weaves
+                    </p>
+                    <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
+                      {section.title}
+                    </h2>
+                  </div>
+                  <Link
+                    href="/categories"
+                    className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
+                  >
+                    Browse All Categories <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
+                <EditorialCarousel
+                  label="Shop by Category"
+                  itemClassName="w-[74%] sm:w-[44%] md:w-[31%] lg:w-[23.4%] shrink-0 snap-start"
+                >
                   {categories.map((cat) => (
                     <Link
                       key={cat.id}
                       href={`/categories/${cat.slug}`}
-                      className="group bg-white border border-[#E7E1D8] p-4 flex flex-col justify-between gap-4 hover:border-[var(--brand-accent)] transition-colors"
+                      className="group bg-white border border-[#E7E1D8] p-4 flex flex-col justify-between gap-4 hover:border-[var(--brand-accent)] transition-colors h-full"
                     >
                       <div className="aspect-[4/5] overflow-hidden bg-[#FAF8F5]">
                         {cat.imageUrl ? (
@@ -181,7 +217,7 @@ export default async function HomePage() {
                       </div>
                     </Link>
                   ))}
-                </div>
+                </EditorialCarousel>
               </RevealSection>
             </div>
           </section>
@@ -195,7 +231,7 @@ export default async function HomePage() {
             className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
           >
             <RevealSection>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <div>
                   <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
                     Atelier Selection
@@ -215,11 +251,14 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+              <EditorialCarousel
+                label="Featured Products"
+                itemClassName="w-[82%] sm:w-[47%] lg:w-[31.8%] shrink-0 snap-start"
+              >
                 {featuredProducts.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
-              </div>
+              </EditorialCarousel>
             </RevealSection>
           </section>
         );
@@ -297,11 +336,14 @@ export default async function HomePage() {
                   Browse Latest <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                {newestProducts.slice(0, 3).map((p) => (
+              <EditorialCarousel
+                label="New Arrivals"
+                itemClassName="w-[82%] sm:w-[47%] lg:w-[31.8%] shrink-0 snap-start"
+              >
+                {newestProducts.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
-              </div>
+              </EditorialCarousel>
             </RevealSection>
           </section>
         );
