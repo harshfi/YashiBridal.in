@@ -354,17 +354,34 @@ export async function getPublicProductBySlug(slug: string) {
 
   if (!product) return null;
 
-  const related = await prisma.product.findMany({
+  const sameCategoryRelated = await prisma.product.findMany({
     where: {
       id: { not: product.id },
       categoryId: product.categoryId,
       isActive: true,
       isArchived: false,
     },
-    take: 4,
+    take: 6,
     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
     include: publicProductInclude,
   });
+
+  const related = [...sameCategoryRelated];
+  if (related.length < 6) {
+    const excludeIds = [product.id, ...related.map((p) => p.id)];
+    const complementary = await prisma.product.findMany({
+      where: {
+        id: { notIn: excludeIds },
+        isActive: true,
+        isArchived: false,
+        category: { isActive: true, isArchived: false },
+      },
+      take: 6 - related.length,
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      include: publicProductInclude,
+    });
+    related.push(...complementary);
+  }
 
   return { product, related };
 }

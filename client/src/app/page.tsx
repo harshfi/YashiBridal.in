@@ -71,7 +71,7 @@ export default async function HomePage() {
           },
         ]
       : []),
-    ...collections.slice(0, 3).map((c) => ({
+    ...collections.slice(0, 4).map((c) => ({
       imageUrl: c.imageUrl || "/images/hero-bridal-atelier.svg",
       eyebrow: "Featured Collection",
       title: c.name,
@@ -102,7 +102,7 @@ export default async function HomePage() {
         return (
           <section
             key={section.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
+            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16"
           >
             <RevealSection>
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -127,8 +127,8 @@ export default async function HomePage() {
 
               <EditorialCarousel
                 label="Featured Collections"
-                autoPlayMs={6500}
-                itemClassName="w-[84%] sm:w-[48%] lg:w-[31.8%] shrink-0 snap-start"
+                autoPlayMs={4000}
+                itemClassName="w-[82%] sm:w-[46%] lg:w-[31%] shrink-0 snap-start"
               >
                 {collections.map((col) => (
                   <Link
@@ -138,9 +138,9 @@ export default async function HomePage() {
                   >
                     {col.imageUrl ? (
                       <img
-                        src={buildCloudinaryUrl(col.imageUrl, 800)}
+                        src={buildCloudinaryUrl(col.imageUrl, 800, "4:5")}
                         alt={col.name}
-                        loading="lazy"
+                        loading="eager"
                         className="w-full h-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-105"
                       />
                     ) : null}
@@ -166,7 +166,7 @@ export default async function HomePage() {
         return (
           <section
             key={section.id}
-            className="bg-[#F3EFE9] border-y border-[#E7E1D8] py-16 sm:py-20"
+            className="bg-[#F3EFE9] border-y border-[#E7E1D8] py-12 sm:py-16"
           >
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
               <RevealSection>
@@ -189,7 +189,8 @@ export default async function HomePage() {
 
                 <EditorialCarousel
                   label="Shop by Category"
-                  itemClassName="w-[74%] sm:w-[44%] md:w-[31%] lg:w-[23.4%] shrink-0 snap-start"
+                  autoPlayMs={4200}
+                  itemClassName="w-[72%] sm:w-[42%] md:w-[30%] lg:w-[27.5%] shrink-0 snap-start"
                 >
                   {categories.map((cat) => (
                     <Link
@@ -200,9 +201,9 @@ export default async function HomePage() {
                       <div className="aspect-[4/5] overflow-hidden bg-[#FAF8F5]">
                         {cat.imageUrl ? (
                           <img
-                            src={buildCloudinaryUrl(cat.imageUrl, 400)}
+                            src={buildCloudinaryUrl(cat.imageUrl, 800, "4:5")}
                             alt={cat.name}
-                            loading="lazy"
+                            loading="eager"
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : null}
@@ -228,38 +229,48 @@ export default async function HomePage() {
         return (
           <section
             key={section.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
+            className="bg-gradient-to-b from-white via-[#FAF8F5] to-[#F3EFE9]/70 py-12 sm:py-16 border-b border-[#E7E1D8]"
           >
-            <RevealSection>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
-                    Atelier Selection
-                  </p>
-                  <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                    {section.title}
-                  </h2>
-                  {section.subtitle ? (
-                    <p className="text-sm text-[#57534E] mt-2 max-w-xl">{section.subtitle}</p>
-                  ) : null}
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+              <RevealSection>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                  <div>
+                    <div className="inline-flex items-center gap-2.5 mb-2">
+                      <span className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
+                        Atelier Selection
+                      </span>
+                      <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] bg-[#2C1810] text-[#E5C89B]">
+                        {featuredProducts.length} Featured Pieces
+                      </span>
+                    </div>
+                    <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#1C1917]">
+                      {section.title}
+                    </h2>
+                    {section.subtitle ? (
+                      <p className="text-sm sm:text-base text-[#57534E] mt-2 max-w-2xl">
+                        {section.subtitle}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Link
+                    href="/products?featured=true"
+                    className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
+                  >
+                    Explore All Featured <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
-                <Link
-                  href="/products"
-                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
-                >
-                  View Full Catalogue <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
 
-              <EditorialCarousel
-                label="Featured Products"
-                itemClassName="w-[82%] sm:w-[47%] lg:w-[31.8%] shrink-0 snap-start"
-              >
-                {featuredProducts.map((p) => (
-                  <ProductCard key={p.id} product={p} />
-                ))}
-              </EditorialCarousel>
-            </RevealSection>
+                <EditorialCarousel
+                  label="Featured Products"
+                  autoPlayMs={3500}
+                  itemClassName="w-[82%] sm:w-[46%] lg:w-[30.5%] shrink-0 snap-start"
+                >
+                  {featuredProducts.map((p) => (
+                    <ProductCard key={p.id} product={p} eager />
+                  ))}
+                </EditorialCarousel>
+              </RevealSection>
+            </div>
           </section>
         );
 
@@ -268,19 +279,20 @@ export default async function HomePage() {
         return (
           <section
             key={section.id}
-            className="bg-[#2C1810] text-[#FAF8F5] py-16 sm:py-24"
+            className="bg-[#2C1810] text-[#FAF8F5] py-14 sm:py-20"
           >
             <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6">
                 <Product3DShowcase
-                  modelUrl={spotlightProduct.model3d?.modelUrl ?? null}
+                  modelUrl={null}
                   posterUrl={buildCloudinaryUrl(
                     spotlightProduct.images.find(
                       (img) => !isVideoMedia(img.secureUrl, img.format)
                     )?.secureUrl ??
                       spotlightProduct.images[0]?.secureUrl ??
                       "/images/hero-bridal-atelier.svg",
-                    1200
+                    1200,
+                    "4:5"
                   )}
                   altText={spotlightProduct.name}
                   className="aspect-[4/5] max-w-lg mx-auto"
@@ -317,7 +329,7 @@ export default async function HomePage() {
         return (
           <section
             key={section.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20"
+            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16"
           >
             <RevealSection>
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -338,10 +350,11 @@ export default async function HomePage() {
               </div>
               <EditorialCarousel
                 label="New Arrivals"
-                itemClassName="w-[82%] sm:w-[47%] lg:w-[31.8%] shrink-0 snap-start"
+                autoPlayMs={4500}
+                itemClassName="w-[82%] sm:w-[46%] lg:w-[30.5%] shrink-0 snap-start"
               >
                 {newestProducts.map((p) => (
-                  <ProductCard key={p.id} product={p} />
+                  <ProductCard key={p.id} product={p} eager />
                 ))}
               </EditorialCarousel>
             </RevealSection>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Share2, Minus, Plus, ZoomIn, X, Sparkles, Play, ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -71,6 +71,24 @@ export function ProductDetailView({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState<RecentItem[]>([]);
+  const [stickyBarVisible, setStickyBarVisible] = useState(false);
+  const primaryCtaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = primaryCtaRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setStickyBarVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const activeVariant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0] ?? null;
@@ -268,7 +286,7 @@ export function ProductDetailView({
           ) : (
             <div className="relative aspect-[4/5] bg-[#F3EFE9] border border-[#E7E1D8] overflow-hidden group">
               <img
-                src={buildCloudinaryUrl(activeImage.secureUrl, 1200)}
+                src={buildCloudinaryUrl(activeImage.secureUrl, 1200, "4:5")}
                 alt={activeImage.altText || product.name}
                 className="w-full h-full object-cover"
               />
@@ -330,7 +348,7 @@ export function ProductDetailView({
                     }`}
                   >
                     <img
-                      src={buildCloudinaryUrl(img.secureUrl, 400)}
+                      src={buildCloudinaryUrl(img.secureUrl, 400, "4:5")}
                       alt={img.altText || `${product.name} view ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
@@ -427,7 +445,7 @@ export function ProductDetailView({
                     >
                       {optionThumbUrl ? (
                         <img
-                          src={buildCloudinaryUrl(optionThumbUrl, 400)}
+                          src={buildCloudinaryUrl(optionThumbUrl, 400, "4:5")}
                           alt=""
                           aria-hidden="true"
                           className="w-10 h-12 object-cover shrink-0 border border-black/10 bg-[#F3EFE9]"
@@ -484,7 +502,7 @@ export function ProductDetailView({
           </div>
 
           {/* Primary WhatsApp Order & Enquiry CTAs */}
-          <div className="space-y-3">
+          <div ref={primaryCtaRef} className="space-y-3">
             <WhatsAppOrderButton
               whatsappNumber={whatsappNumber}
               productId={product.id}
@@ -543,10 +561,11 @@ export function ProductDetailView({
           </h2>
           <EditorialCarousel
             label="Complementary Pieces"
-            itemClassName="w-[82%] sm:w-[46%] lg:w-[23.5%] shrink-0 snap-start"
+            autoPlayMs={4500}
+            itemClassName="w-[82%] sm:w-[46%] lg:w-[27.5%] shrink-0 snap-start"
           >
             {related.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <ProductCard key={item.id} product={item} eager />
             ))}
           </EditorialCarousel>
         </section>
@@ -580,8 +599,9 @@ export function ProductDetailView({
         </section>
       ) : null}
 
-      {/* Sticky Mobile WhatsApp Enquiry Bar */}
-      <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 flex items-center justify-between gap-3">
+      {/* Sticky Mobile WhatsApp Enquiry Bar (shown only after scrolling past primary CTA) */}
+      {stickyBarVisible ? (
+        <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
         <div>
           <p className="text-xs text-[#78716C] truncate max-w-[140px]">{product.name}</p>
           <p className="text-sm font-semibold text-[#1C1917]">{formatINR(indicativeTotalPaise)}</p>
@@ -599,7 +619,8 @@ export function ProductDetailView({
           mode="order"
           className="px-5 py-2.5 bg-[#2C1810] text-white text-xs uppercase tracking-wider"
         />
-      </div>
+        </div>
+      ) : null}
 
       {/* Image Zoom Lightbox */}
       {zoomOpen && !activeIsVideo ? (

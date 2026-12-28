@@ -136,9 +136,9 @@ export function SiteHeader({
         >
           {logoUrl ? (
             <img
-              src={logoUrl}
+              src={buildCloudinaryUrl(logoUrl, 400, "1:1")}
               alt={brandName}
-              className="h-9 w-auto object-contain"
+              className="h-9 w-9 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
             />
           ) : null}
           <span className="font-editorial text-2xl sm:text-[1.7rem] font-semibold tracking-[0.04em] text-[#1C1917]">

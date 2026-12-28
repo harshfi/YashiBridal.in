@@ -37,13 +37,13 @@ export const getCachedCollections = unstable_cache(
 );
 
 export const getCachedFeaturedProducts = unstable_cache(
-  async () => listPublicProducts({ featured: "true", sort: "featured", page: 1, pageSize: 6 }),
+  async () => listPublicProducts({ featured: "true", sort: "featured", page: 1, pageSize: 12 }),
   ["featured-products"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.PRODUCTS] }
 );
 
 export const getCachedNewestProducts = unstable_cache(
-  async () => listPublicProducts({ sort: "newest", page: 1, pageSize: 6 }),
+  async () => listPublicProducts({ sort: "newest", page: 1, pageSize: 12 }),
   ["newest-products"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.PRODUCTS] }
 );

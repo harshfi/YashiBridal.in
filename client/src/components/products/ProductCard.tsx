@@ -17,7 +17,13 @@ export interface ProductCardData {
   variants: Array<{ id: string; name: string }>;
 }
 
-export function ProductCard({ product }: { product: ProductCardData }) {
+export function ProductCard({
+  product,
+  eager = false,
+}: {
+  product: ProductCardData;
+  eager?: boolean;
+}) {
   const stillImages = product.images.filter(
     (m) => !isVideoMedia(m.secureUrl, m.format)
   );
@@ -31,7 +37,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const [imgIdx, setImgIdx] = useState(0);
   const currentImg = gallery[imgIdx] ?? gallery[0]!;
   const hasVideo = product.images.some((m) => isVideoMedia(m.secureUrl, m.format));
-  const imageSrc = buildCloudinaryUrl(currentImg.secureUrl, 800);
+  const imageSrc = buildCloudinaryUrl(currentImg.secureUrl, 800, "4:5");
 
   const hasValidOriginal =
     product.originalPricePaise !== null &&
@@ -52,7 +58,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         <img
           src={imageSrc}
           alt={currentImg.altText || product.name}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
         <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-[#57534E]">

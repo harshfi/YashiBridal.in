@@ -6,7 +6,7 @@ import { buildCloudinaryUrl } from "@repo/utils";
 import { getCachedCollections } from "@/lib/storefront";
 import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Collections",
@@ -53,8 +53,9 @@ export default async function CollectionsIndexPage() {
                 >
                   {col.imageUrl ? (
                     <img
-                      src={buildCloudinaryUrl(col.imageUrl, 800)}
+                      src={buildCloudinaryUrl(col.imageUrl, 800, "4:5")}
                       alt={col.name}
+                      loading="eager"
                       className="w-full h-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-105"
                     />
                   ) : null}
@@ -90,7 +91,7 @@ export default async function CollectionsIndexPage() {
             >
               {col.imageUrl ? (
                 <img
-                  src={buildCloudinaryUrl(col.imageUrl, 800)}
+                  src={buildCloudinaryUrl(col.imageUrl, 800, "4:5")}
                   alt={col.name}
                   loading="lazy"
                   className="w-full h-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-105"
