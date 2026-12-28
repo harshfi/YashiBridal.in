@@ -27,5 +27,6 @@ test-results/
 # OS & Logs
 .DS_Store
 *.log
+*.tsbuildinfo
 npm-debug.log*
 pnpm-debug.log*
