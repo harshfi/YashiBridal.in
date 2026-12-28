@@ -20,7 +20,7 @@ This platform is a production-ready, WhatsApp-first product catalogue and market
    - **Better Auth `1.7.32`:** Configured exclusively in `admin/` via `packages/auth` using `prismaAdapter(prisma, { provider: "postgresql" })`, HTTP-only cookies, CSRF protection, role-based permissions (`SUPER_ADMIN`, `CATALOG_MANAGER`, `CAMPAIGN_MANAGER`, `ANALYST`), and no public signup.
    - **React Three Fiber `9.8.2` + Drei `10.7.9` + Three.js `0.188.0`:** React 19 compatible, dynamically imported exclusively in `client/` with IntersectionObserver visibility pausing, DPR capping, `prefers-reduced-motion` awareness, and WebGL/static-image fallbacks. Never bundled in `admin/`.
    - **Meta WhatsApp Cloud API (Graph API `v24.0` configurable):** Uses official per-message billing assumptions, Business Portfolio-level messaging limits, HMAC-SHA256 webhook signature verification (`X-Hub-Signature-256`) with raw body and `crypto.timingSafeEqual`, and strict opt-in/suppression enforcement.
-   - **AWS Amplify Hosting + Cloud PostgreSQL:** Configured via root `.npmrc` (`node-linker=hoisted`) and `amplify.yml` for independent `client/` and `admin/` monorepo deployments. Because `@aws-amplifygen3/db-js` / `createDatabaseConnector()` is not compatible with standard Prisma ORM and transaction-level `FOR UPDATE SKIP LOCKED` queue claiming, the platform uses standard cloud-hosted PostgreSQL (`DATABASE_URL`) via `@prisma/adapter-pg` (compatible with AWS RDS, Neon, Supabase, or native local PostgreSQL). No Docker or containerization is used anywhere in development, testing, or deployment; the campaign worker packages as a standard Node.js ZIP bundle for AWS Lambda.
+   - **Vercel Hosting + Neon Serverless PostgreSQL:** Independent `client/` and `admin/` Next.js deployments on Vercel configured via `client/vercel.json` and `admin/vercel.json`, connected to Neon PostgreSQL (`DATABASE_URL`) via `@prisma/adapter-pg`. No Docker or containerization is used; bounded campaign worker runs execute via Next.js `after()` on launch, Vercel Cron / scheduled HTTP triggers at `/api/cron/campaign-worker` (secured with `CRON_SECRET`), or the standalone Node CLI (`pnpm dev:worker`).
 
 ---
 
@@ -71,7 +71,7 @@ This platform is a production-ready, WhatsApp-first product catalogue and market
                                 | FOR UPDATE SKIP LOCKED (Batched Leases)
                     +-----------+------------+
                     | packages/campaign-     |
-                    | worker (Lambda / CLI)  |
+                    | worker (Cron / CLI)    |
                     +-----------+------------+
                                 | Official Graph API (or Dev Mock Adapter)
                                 v

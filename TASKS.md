@@ -56,6 +56,6 @@
 - [x] Measure Core Web Vitals locally (TTFB 6–10ms, LCP 44–52ms, CLS 0; note: remote Lighthouse CDN scores depend on deployed host)
 
 ## Phase 11: Deployment Readiness & Documentation
-- [x] Finalize `amplify.yml`, `client/amplify.jsonc`, `admin/amplify.jsonc`, `infrastructure/campaign-worker` (ZIP), `infrastructure/scheduler`, `.github/workflows/ci.yml` (zero Docker)
+- [x] Finalize `client/vercel.json`, `admin/vercel.json`, `/api/cron/campaign-worker`, `infrastructure/scheduler/vercel-cron.json`, `.github/workflows/ci.yml` (Vercel + Neon, zero Docker)
 - [x] Complete `README.md` and `docs/*` (`API.md`, `SECURITY.md`, `DEPLOYMENT.md`, `PERFORMANCE.md`, `WHATSAPP_SETUP.md`, `CAMPAIGN_OPERATIONS.md`)
 - [x] Update `TASKS.md` with verified completion status and produce final engineering report

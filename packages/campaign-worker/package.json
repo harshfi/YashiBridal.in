@@ -18,7 +18,7 @@
   },
   "scripts": {
     "dev": "tsx src/cli.ts",
-    "build": "tsc --noEmit && esbuild src/lambda.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/lambda.cjs",
+    "build": "tsc --noEmit && esbuild src/cli.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/cli.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src"
   },

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "cd .. && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate",
+  "buildCommand": "cd .. && pnpm build:admin",
+  "crons": [
+    {
+      "path": "/api/cron/campaign-worker",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}
