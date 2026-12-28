@@ -101,12 +101,23 @@ export function CollectionsManager({ initialItems }: { initialItems: CollectionR
             className="w-full px-3 py-2 text-sm border rounded-lg"
           />
         </div>
-        <button
-          type="submit"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#2C1810] text-white text-sm font-medium rounded-lg"
-        >
-          <Plus className="w-4 h-4" /> Create Collection
-        </button>
+        <div className="flex items-center gap-3">
+          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isFeatured}
+              onChange={(e) => setIsFeatured(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            Featured
+          </label>
+          <button
+            type="submit"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#2C1810] text-white text-sm font-medium rounded-lg"
+          >
+            <Plus className="w-4 h-4" /> Create Collection
+          </button>
+        </div>
       </form>
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">

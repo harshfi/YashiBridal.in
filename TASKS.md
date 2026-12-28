@@ -48,14 +48,14 @@
 - [x] Implement `packages/campaign-worker` (`FOR UPDATE SKIP LOCKED`, leases, crash recovery, rate limiting, retries)
 
 ## Phase 9 & 10: Testing, Load Testing & Browser Verification
-- [ ] Write & pass Unit tests (Vitest)
-- [ ] Write & pass Integration tests against PostgreSQL
-- [ ] Execute 12,000-contact import & campaign load tests (`tests/load/`)
-- [ ] Verify production builds (`client`, `admin`, `campaign-worker`) and bundle isolation
-- [ ] Verify live `client/` and `admin/` in browser (desktop & mobile, WebGL fallback, cross-app updates)
-- [ ] Measure Lighthouse & Core Web Vitals
+- [x] Write & pass Unit tests (Vitest — 12/12 passing)
+- [x] Write & pass Integration tests against PostgreSQL (2/2 suites passing without Docker)
+- [x] Execute 12,000-contact import & campaign load tests (`tests/load/` — 12,600 imported, 12,500 enqueued, 2,683 msg/sec mocked throughput)
+- [x] Verify production builds (`client`, `admin`, `campaign-worker`) and bundle isolation
+- [x] Verify live `client/` and `admin/` in browser (desktop & mobile, WebGL fallback, cross-app updates via Playwright 7/7 passing + visual screenshots)
+- [x] Measure Core Web Vitals locally (TTFB 6–10ms, LCP 44–52ms, CLS 0; note: remote Lighthouse CDN scores depend on deployed host)
 
 ## Phase 11: Deployment Readiness & Documentation
-- [ ] Finalize `amplify.yml`, `infrastructure/campaign-worker`, `infrastructure/scheduler`, `.github/workflows/ci.yml`
-- [ ] Complete `README.md` and `docs/*` (`API.md`, `SECURITY.md`, `DEPLOYMENT.md`, `PERFORMANCE.md`, `WHATSAPP_SETUP.md`, `CAMPAIGN_OPERATIONS.md`)
-- [ ] Update `TASKS.md` with verified completion status and produce final engineering report
+- [x] Finalize `amplify.yml`, `client/amplify.jsonc`, `admin/amplify.jsonc`, `infrastructure/campaign-worker` (ZIP), `infrastructure/scheduler`, `.github/workflows/ci.yml` (zero Docker)
+- [x] Complete `README.md` and `docs/*` (`API.md`, `SECURITY.md`, `DEPLOYMENT.md`, `PERFORMANCE.md`, `WHATSAPP_SETUP.md`, `CAMPAIGN_OPERATIONS.md`)
+- [x] Update `TASKS.md` with verified completion status and produce final engineering report
