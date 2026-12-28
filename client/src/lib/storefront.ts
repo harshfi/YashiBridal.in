@@ -50,7 +50,7 @@ export const getCachedNewestProducts = unstable_cache(
 
 export const getCachedFilterFacets = unstable_cache(
   async () => listPublicFilterFacets(),
-  ["public-filter-facets"],
+  ["public-filter-facets-v2"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.PRODUCTS] }
 );
 

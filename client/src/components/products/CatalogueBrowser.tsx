@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X, Search } from "lucide-react";
+import { formatINR } from "@repo/utils";
 import { ProductCard, type ProductCardData } from "./ProductCard";
 
 interface CatalogueBrowserProps {
@@ -13,14 +14,21 @@ interface CatalogueBrowserProps {
   categories: Array<{ id: string; name: string; slug: string }>;
   collections: Array<{ id: string; name: string; slug: string }>;
   facets: {
-    colors: string[];
-    fabrics: string[];
+    colors?: string[];
+    fabrics?: string[];
+    crafts?: string[];
     minPricePaise: number;
     maxPricePaise: number;
   };
   lockedCategorySlug?: string;
   lockedCollectionSlug?: string;
 }
+
+const PRICE_RANGES = [
+  { label: "Under ₹50,000", min: "", max: "5000000" },
+  { label: "₹50,000 – ₹1,00,000", min: "5000000", max: "10000000" },
+  { label: "Above ₹1,00,000", min: "10000000", max: "" },
+] as const;
 
 export function CatalogueBrowser({
   products,
@@ -37,20 +45,60 @@ export function CatalogueBrowser({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [localSearch, setLocalSearch] = useState(searchParams.get("search") ?? searchParams.get("q") ?? "");
+  const urlSearch = searchParams.get("search") ?? searchParams.get("q") ?? "";
+  const [localSearch, setLocalSearch] = useState(urlSearch);
+  const isFirstRender = useRef(true);
 
-  const updateParam = (key: string, value: string | null) => {
+  useEffect(() => {
+    setLocalSearch(urlSearch);
+  }, [urlSearch]);
+
+  const applyParams = (updates: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
-    if (value && value.trim()) {
-      next.set(key, value);
-    } else {
-      next.delete(key);
+    for (const [k, v] of Object.entries(updates)) {
+      if (v && v.trim()) {
+        next.set(k, v.trim());
+      } else {
+        next.delete(k);
+      }
     }
-    if (key !== "page") {
+    if (!("page" in updates)) {
       next.delete("page");
     }
-    router.push(`${pathname}?${next.toString()}`);
+    if (updates.search && !next.get("sort")) {
+      next.set("sort", "relevance");
+    }
+    const qs = next.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
   };
+
+  const updateParam = (key: string, value: string | null) => {
+    applyParams({ [key]: value });
+  };
+
+  // Live debounced search as customer types in the catalogue search box
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const trimmed = localSearch.trim();
+    if (trimmed === urlSearch.trim()) return;
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(searchParams.toString());
+      next.delete("q");
+      next.delete("page");
+      if (trimmed) {
+        next.set("search", trimmed);
+        if (!next.get("sort")) next.set("sort", "relevance");
+      } else {
+        next.delete("search");
+      }
+      const qs = next.toString();
+      router.push(qs ? `${pathname}?${qs}` : pathname);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [localSearch, urlSearch, pathname, router, searchParams]);
 
   const clearAll = () => {
     setLocalSearch("");
@@ -61,26 +109,83 @@ export function CatalogueBrowser({
   const activeCollection = lockedCollectionSlug ?? searchParams.get("collection") ?? "";
   const activeColor = searchParams.get("color") ?? "";
   const activeFabric = searchParams.get("fabric") ?? "";
-  const activeSort = searchParams.get("sort") ?? "featured";
+  const activeCraft = searchParams.get("craft") ?? "";
+  const activeMinPrice = searchParams.get("minPricePaise") ?? "";
+  const activeMaxPrice = searchParams.get("maxPricePaise") ?? "";
+  const activeSort =
+    searchParams.get("sort") ?? (urlSearch ? "relevance" : "featured");
+
+  const activeChips: Array<{ label: string; onClear: () => void }> = [];
+  if (urlSearch) {
+    activeChips.push({
+      label: `Search: "${urlSearch}"`,
+      onClear: () => {
+        setLocalSearch("");
+        applyParams({ search: null, q: null });
+      },
+    });
+  }
+  if (!lockedCategorySlug && activeCategory) {
+    const catName =
+      categories.find((c) => c.slug === activeCategory)?.name ?? activeCategory;
+    activeChips.push({
+      label: `Category: ${catName}`,
+      onClear: () => updateParam("category", null),
+    });
+  }
+  if (!lockedCollectionSlug && activeCollection) {
+    const colName =
+      collections.find((c) => c.slug === activeCollection)?.name ?? activeCollection;
+    activeChips.push({
+      label: `Collection: ${colName}`,
+      onClear: () => updateParam("collection", null),
+    });
+  }
+  if (activeColor) {
+    activeChips.push({
+      label: `Palette: ${activeColor}`,
+      onClear: () => updateParam("color", null),
+    });
+  }
+  if (activeFabric) {
+    activeChips.push({
+      label: `Fabric: ${activeFabric}`,
+      onClear: () => updateParam("fabric", null),
+    });
+  }
+  if (activeCraft) {
+    activeChips.push({
+      label: `Craft: ${activeCraft}`,
+      onClear: () => updateParam("craft", null),
+    });
+  }
+  if (activeMinPrice || activeMaxPrice) {
+    const minTxt = activeMinPrice ? formatINR(Number(activeMinPrice)) : "₹0";
+    const maxTxt = activeMaxPrice ? formatINR(Number(activeMaxPrice)) : "Any";
+    activeChips.push({
+      label: `Price: ${minTxt} – ${maxTxt}`,
+      onClear: () => applyParams({ minPricePaise: null, maxPricePaise: null }),
+    });
+  }
 
   const FilterControls = (
     <div className="space-y-6">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          updateParam("search", localSearch);
+          applyParams({ search: localSearch.trim() || null, q: null });
         }}
         className="space-y-2"
       >
         <label className="text-xs uppercase tracking-[0.16em] text-[#78716C] font-semibold block">
-          Search
+          Elastic Search
         </label>
-        <div className="flex border border-[#E7E1D8] bg-white">
+        <div className="flex border border-[#E7E1D8] bg-white focus-within:border-[#A67C52]">
           <input
             type="search"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Keyword or craft..."
+            placeholder="Name, craft, fabric, SKU..."
             className="w-full px-3 py-2 text-sm focus:outline-none"
           />
           <button
@@ -91,6 +196,9 @@ export function CatalogueBrowser({
             <Search className="w-4 h-4" />
           </button>
         </div>
+        <p className="text-[11px] text-[#78716C]">
+          Typo-tolerant search across styles, weaves & shades
+        </p>
       </form>
 
       {!lockedCategorySlug ? (
@@ -120,6 +228,41 @@ export function CatalogueBrowser({
         </div>
       ) : null}
 
+      <div className="space-y-2">
+        <p className="text-xs uppercase tracking-[0.16em] text-[#78716C] font-semibold">
+          Price Range
+        </p>
+        <div className="space-y-1.5">
+          {PRICE_RANGES.map((range) => {
+            const isSelected =
+              activeMinPrice === range.min && activeMaxPrice === range.max;
+            return (
+              <button
+                key={range.label}
+                type="button"
+                onClick={() =>
+                  applyParams(
+                    isSelected
+                      ? { minPricePaise: null, maxPricePaise: null }
+                      : {
+                          minPricePaise: range.min || null,
+                          maxPricePaise: range.max || null,
+                        }
+                  )
+                }
+                className={`block text-left text-xs w-full px-2.5 py-1.5 border transition-colors ${
+                  isSelected
+                    ? "bg-[#2C1810] text-white border-[#2C1810]"
+                    : "bg-white text-[#57534E] border-[#E7E1D8] hover:border-[#A67C52]"
+                }`}
+              >
+                {range.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {!lockedCollectionSlug && collections.length > 0 ? (
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-[0.16em] text-[#78716C] font-semibold">
@@ -141,13 +284,13 @@ export function CatalogueBrowser({
         </div>
       ) : null}
 
-      {facets.colors.length > 0 ? (
+      {(facets.colors?.length ?? 0) > 0 ? (
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-[0.16em] text-[#78716C] font-semibold">
             Palette
           </p>
           <div className="flex flex-wrap gap-2">
-            {facets.colors.map((c) => (
+            {(facets.colors ?? []).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -165,7 +308,7 @@ export function CatalogueBrowser({
         </div>
       ) : null}
 
-      {facets.fabrics.length > 0 ? (
+      {(facets.fabrics?.length ?? 0) > 0 ? (
         <div className="space-y-2">
           <p className="text-xs uppercase tracking-[0.16em] text-[#78716C] font-semibold">
             Fabric
@@ -177,12 +320,36 @@ export function CatalogueBrowser({
             className="w-full px-3 py-2 text-sm bg-white border border-[#E7E1D8]"
           >
             <option value="">All Fabrics</option>
-            {facets.fabrics.map((f) => (
+            {(facets.fabrics ?? []).map((f) => (
               <option key={f} value={f}>
                 {f}
               </option>
             ))}
           </select>
+        </div>
+      ) : null}
+
+      {(facets.crafts?.length ?? 0) > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs uppercase tracking-[0.16em] text-[#78716C] font-semibold">
+            Artisan Craft
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(facets.crafts ?? []).map((cr) => (
+              <button
+                key={cr}
+                type="button"
+                onClick={() => updateParam("craft", activeCraft === cr ? null : cr)}
+                className={`px-2.5 py-1 text-xs border transition-colors ${
+                  activeCraft === cr
+                    ? "bg-[#2C1810] text-white border-[#2C1810]"
+                    : "bg-white text-[#57534E] border-[#E7E1D8] hover:border-[#A67C52]"
+                }`}
+              >
+                {cr}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -197,8 +364,41 @@ export function CatalogueBrowser({
   );
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-[#E7E1D8]">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
+      {/* Quick Category Pills */}
+      {!lockedCategorySlug && categories.length > 0 ? (
+        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-[#E7E1D8]">
+          <button
+            type="button"
+            onClick={() => updateParam("category", null)}
+            className={`px-4 py-1.5 text-xs uppercase tracking-[0.12em] whitespace-nowrap border transition-colors ${
+              !activeCategory
+                ? "bg-[#2C1810] text-white border-[#2C1810]"
+                : "bg-white text-[#57534E] border-[#E7E1D8] hover:border-[#A67C52]"
+            }`}
+          >
+            All Categories
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() =>
+                updateParam("category", activeCategory === cat.slug ? null : cat.slug)
+              }
+              className={`px-4 py-1.5 text-xs uppercase tracking-[0.12em] whitespace-nowrap border transition-colors ${
+                activeCategory === cat.slug
+                  ? "bg-[#2C1810] text-white border-[#2C1810]"
+                  : "bg-white text-[#57534E] border-[#E7E1D8] hover:border-[#A67C52]"
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-6 border-b border-[#E7E1D8]">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -225,6 +425,7 @@ export function CatalogueBrowser({
             className="px-3 py-2 text-sm bg-white border border-[#E7E1D8]"
           >
             <option value="featured">Featured</option>
+            <option value="relevance">Relevance</option>
             <option value="newest">Newest Arrivals</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
@@ -232,6 +433,22 @@ export function CatalogueBrowser({
           </select>
         </div>
       </div>
+
+      {activeChips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={chip.onClear}
+              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs bg-[#F3EFE9] border border-[#E7E1D8] text-[#1C1917] hover:border-[#2C1810]"
+            >
+              <span>{chip.label}</span>
+              <X className="w-3 h-3" />
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <aside className="hidden lg:block lg:col-span-3">{FilterControls}</aside>

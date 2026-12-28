@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminMediaPage() {
   await requireDashboardUser(["CATALOG_MANAGER"]);
   const [media, cloudStatus] = await Promise.all([
-    listMediaLibrary({ page: 1, pageSize: 50 }),
+    listMediaLibrary({ page: 1, pageSize: 100 }),
     Promise.resolve(getCloudinaryStatus()),
   ]);
 

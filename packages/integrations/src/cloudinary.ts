@@ -28,8 +28,8 @@ export interface SignedUploadParams {
   maxFileSizeBytes: number;
 }
 
-const ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp", "avif"];
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB Cloudinary free tier max image size
+const ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp", "avif", "mp4", "webm", "mov"];
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB max media upload (images & short showcase videos)
 
 export function generateSignedUploadParams(
   folder = "yashibridal/products"
