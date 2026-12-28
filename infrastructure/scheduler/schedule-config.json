@@ -1,0 +1,9 @@
+{
+  "scheduler": {
+    "name": "yashibridal-campaign-worker-tick",
+    "scheduleExpression": "rate(1 minute)",
+    "flexibleTimeWindow": { "mode": "FLEXIBLE", "maximumWindowInMinutes": 1 },
+    "targetHandler": "packages/campaign-worker/dist/lambda.handler",
+    "notes": "Polls durable PostgreSQL queue when RUNNING or due SCHEDULED campaigns exist. Exits cleanly when idle."
+  }
+}

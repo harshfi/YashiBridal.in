@@ -1,0 +1,15 @@
+{
+  // Amplify Gen 3 configuration for the administrative & WhatsApp platform (`admin/`).
+  // Deploy after signing in (`aws login`) via:
+  //   cd admin && aws amplifygen3 create --name yashibridal-admin && aws amplifygen3 deploy
+  "name": "yashibridal-admin",
+  "deploy": {
+    "install": "cd .. && npm install -g pnpm@10 && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
