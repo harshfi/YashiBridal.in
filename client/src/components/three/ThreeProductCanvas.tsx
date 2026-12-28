@@ -35,8 +35,24 @@ function LoadedGltfModel({
 }) {
   const gltf = useGLTF(url);
   const groupRef = useRef<THREE.Group>(null);
+  const [normalizedScale, setNormalizedScale] = useState(1.25);
 
   useEffect(() => {
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+    setNormalizedScale(2.1 / maxDim);
+
+    gltf.scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+        // Soften near-pure metallic response when no HDR environment map is loaded so gold still catches studio key lights
+        obj.material.metalness = Math.min(obj.material.metalness, 0.45);
+        obj.material.roughness = Math.max(obj.material.roughness, 0.32);
+        obj.material.needsUpdate = true;
+      }
+    });
+
     return () => {
       gltf.scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
@@ -51,18 +67,18 @@ function LoadedGltfModel({
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     if (autoRotate) {
-      groupRef.current.rotation.y += delta * 0.35;
+      groupRef.current.rotation.y += delta * 0.45;
     }
     groupRef.current.rotation.x = THREE.MathUtils.lerp(
       groupRef.current.rotation.x,
-      pointerOffset.y * 0.12,
+      pointerOffset.y * 0.14,
       0.06
     );
   });
 
   return (
     <Center>
-      <group ref={groupRef} scale={1.35}>
+      <group ref={groupRef} scale={normalizedScale}>
         <primitive object={gltf.scene} />
       </group>
     </Center>
@@ -184,9 +200,11 @@ export default function ThreeProductCanvas({
           camera={{ position: [0, 0.3, 3.6], fov: 40 }}
           gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
         >
-          <ambientLight intensity={0.85} />
-          <directionalLight position={[4, 6, 5]} intensity={1.6} color="#FFF6E5" />
-          <directionalLight position={[-4, -2, -3]} intensity={0.75} color="#A67C52" />
+          <hemisphereLight args={["#FFF8EE", "#8C6239", 1.1]} />
+          <ambientLight intensity={0.95} />
+          <directionalLight position={[4, 6, 5]} intensity={2.2} color="#FFF4DC" />
+          <directionalLight position={[-4, -2, 3]} intensity={1.1} color="#D4AF37" />
+          <pointLight position={[0, 2, 4]} intensity={1.4} color="#FFFFFF" />
           <Suspense fallback={null}>
             <LoadedGltfModel
               url={modelUrl}

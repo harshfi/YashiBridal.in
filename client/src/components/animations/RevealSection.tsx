@@ -3,6 +3,10 @@
 import React from "react";
 import { motion, useReducedMotion } from "motion/react";
 
+/**
+ * Subtle editorial reveal wrapper that stays visible by default (`opacity: 1`)
+ * so below-the-fold sections never stall invisible on fast scroll, hash links, or full-page capture.
+ */
 export function RevealSection({
   children,
   className = "",
@@ -18,10 +22,10 @@ export function RevealSection({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 1, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}

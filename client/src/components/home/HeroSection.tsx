@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { buildCloudinaryUrl, safeCreateWhatsAppLink } from "@repo/utils";
-import { Product3DShowcase } from "@/components/three/Product3DShowcase";
 
 export interface HeroSlide {
   imageUrl: string;
@@ -32,7 +32,7 @@ export function HeroSection({
   ctaLabel,
   secondaryCtaLabel,
   heroImageUrl,
-  heroModelUrl,
+  heroModelUrl: _heroModelUrl,
   whatsappNumber,
   slides,
 }: HeroSectionProps) {
@@ -50,17 +50,17 @@ export function HeroSection({
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (slideList.length <= 1 || paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (slideList.length <= 1 || paused || shouldReduceMotion) return;
     const timer = setInterval(() => {
       if (!document.hidden) {
         setActiveSlide((prev) => (prev + 1) % slideList.length);
       }
-    }, 5000);
+    }, 4500);
     return () => clearInterval(timer);
-  }, [slideList.length, paused]);
+  }, [slideList.length, paused, shouldReduceMotion]);
 
   const current = slideList[activeSlide] ?? slideList[0]!;
   const waHref = safeCreateWhatsAppLink(
@@ -109,7 +109,7 @@ export function HeroSection({
           </p>
         </div>
 
-        {/* Interactive Hero Showcase Carousel */}
+        {/* Interactive Hero Showcase Carousel with Motion Crossfade + Ken Burns Depth */}
         <div
           className="lg:col-span-5 relative"
           role="region"
@@ -118,14 +118,29 @@ export function HeroSection({
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-xl group">
-            <img
-              src={buildCloudinaryUrl(current.imageUrl, 1200)}
-              alt={`${brandName} — ${current.title}`}
-              fetchPriority="high"
-              className="w-full h-full object-cover transition-opacity duration-500"
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+          <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-2xl border border-[#E7E1D8] group">
+            {slideList.map((slide, idx) => {
+              const isCurrent = idx === activeSlide;
+              return (
+                <img
+                  key={`${idx}-${slide.imageUrl}`}
+                  src={buildCloudinaryUrl(slide.imageUrl, 1200, "4:5")}
+                  alt={`${brandName} — ${slide.title}`}
+                  loading="eager"
+                  fetchPriority={idx === 0 ? "high" : "auto"}
+                  aria-hidden={!isCurrent}
+                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
+                    isCurrent
+                      ? `opacity-100 scale-100 z-[0] ${
+                          !paused && !shouldReduceMotion ? "animate-ken-burns" : ""
+                        }`
+                      : "opacity-0 scale-105 pointer-events-none z-0"
+                  }`}
+                />
+              );
+            })}
+
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-[1]" />
 
             {slideList.length > 1 ? (
               <>
@@ -135,7 +150,7 @@ export function HeroSection({
                     setActiveSlide((prev) => (prev - 1 + slideList.length) % slideList.length)
                   }
                   aria-label="Previous hero slide"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow-md opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -143,51 +158,56 @@ export function HeroSection({
                   type="button"
                   onClick={() => setActiveSlide((prev) => (prev + 1) % slideList.length)}
                   aria-label="Next hero slide"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow-md opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </>
             ) : null}
 
-            <div className="absolute right-4 bottom-4 left-4 md:left-52 flex items-end justify-between gap-2 text-white">
+            <div className="absolute inset-x-5 bottom-5 z-10 flex items-end justify-between gap-4 text-white">
               <Link href={current.href} className="min-w-0 hover:underline">
                 <p className="text-[10px] uppercase tracking-[0.18em] text-[#E5C89B]">
                   {current.eyebrow}
                 </p>
-                <p className="font-editorial text-lg leading-tight truncate">
+                <p className="font-editorial text-xl sm:text-2xl leading-tight truncate">
                   {current.title}
                 </p>
               </Link>
               {slideList.length > 1 ? (
                 <div className="flex items-center gap-1.5 shrink-0 pb-1">
-                  {slideList.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveSlide(idx)}
-                      aria-label={`Hero slide ${idx + 1}`}
-                      className={`h-1.5 rounded-full transition-all ${
-                        activeSlide === idx
-                          ? "w-5 bg-[#E5C89B]"
-                          : "w-1.5 bg-white/55 hover:bg-white"
-                      }`}
-                    />
-                  ))}
+                  {slideList.map((_, idx) => {
+                    const isActive = activeSlide === idx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActiveSlide(idx)}
+                        aria-label={`Hero slide ${idx + 1}`}
+                        className={`relative overflow-hidden h-1.5 rounded-full transition-all ${
+                          isActive
+                            ? "w-6 bg-white/40"
+                            : "w-1.5 bg-white/55 hover:bg-white"
+                        }`}
+                      >
+                        {isActive ? (
+                          <span
+                            key={activeSlide}
+                            className="block h-full bg-[#E5C89B] rounded-full"
+                            style={{
+                              animation:
+                                !paused && !shouldReduceMotion
+                                  ? "carouselFill 4500ms linear forwards"
+                                  : undefined,
+                            }}
+                          />
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
             </div>
-
-            {heroModelUrl ? (
-              <div className="hidden md:block absolute bottom-4 left-4 w-40 h-40 shadow-2xl border border-[#E7E1D8] bg-[#FAF8F5]">
-                <Product3DShowcase
-                  modelUrl={heroModelUrl}
-                  posterUrl={heroImageUrl || "/images/hero-bridal-atelier.svg"}
-                  altText="Interactive 3D Atelier Crest"
-                  className="w-full h-full"
-                />
-              </div>
-            ) : null}
           </div>
         </div>
       </div>

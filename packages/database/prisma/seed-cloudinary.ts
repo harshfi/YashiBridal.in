@@ -89,6 +89,72 @@ async function main() {
     throw new Error("No products found. Run `pnpm db:seed` first before `db:seed:cloudinary`.");
   }
 
+  // Highlight our full flagship collection in Featured Selections so the homepage carousel has 8 rich pieces
+  await prisma.product.updateMany({
+    where: { isArchived: false, isActive: true },
+    data: { isFeatured: true },
+  });
+
+  const extraCollections = [
+    {
+      name: "Banarasi Bridal Trousseau",
+      slug: "banarasi-bridal-trousseau",
+      description:
+        "Signature Varanasi katan silks and tissue brocades curated for wedding rituals and gifting.",
+      displayOrder: 4,
+    },
+    {
+      name: "Nizam Pearl & Zari Edit",
+      slug: "nizam-pearl-zari-edit",
+      description:
+        "Heirloom velvet and raw-silk silhouettes adorned with pearl, dabka, and gota detailing.",
+      displayOrder: 5,
+    },
+  ];
+
+  for (const col of extraCollections) {
+    await prisma.collection.upsert({
+      where: { slug: col.slug },
+      update: { isFeatured: true, isActive: true, displayOrder: col.displayOrder },
+      create: {
+        name: col.name,
+        slug: col.slug,
+        description: col.description,
+        isFeatured: true,
+        isActive: true,
+        displayOrder: col.displayOrder,
+      },
+    });
+  }
+
+  const allCollections = await prisma.collection.findMany({
+    where: { isArchived: false },
+    orderBy: { displayOrder: "asc" },
+    select: { id: true, slug: true },
+  });
+  for (let i = 0; i < extraCollections.length; i++) {
+    const colRec = allCollections.find((c) => c.slug === extraCollections[i]!.slug);
+    if (colRec) {
+      const targetProducts = products.slice(i * 2, i * 2 + 3);
+      for (let pIdx = 0; pIdx < targetProducts.length; pIdx++) {
+        await prisma.productCollection.upsert({
+          where: {
+            productId_collectionId: {
+              productId: targetProducts[pIdx]!.id,
+              collectionId: colRec.id,
+            },
+          },
+          update: {},
+          create: {
+            productId: targetProducts[pIdx]!.id,
+            collectionId: colRec.id,
+            displayOrder: pIdx,
+          },
+        });
+      }
+    }
+  }
+
   const heroImage = heroStorefront ?? productPhotoPool[0]!;
 
   await prisma.storeSettings.updateMany({

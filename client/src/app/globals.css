@@ -56,6 +56,28 @@ body {
   display: none;
 }
 
+@keyframes carouselFill {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes kenBurnsSlow {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 5.2s ease-out forwards;
+}
+
 :focus-visible {
   outline: 2px solid var(--brand-accent);
   outline-offset: 2px;

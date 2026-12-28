@@ -45,14 +45,18 @@ export function buildCloudinaryVideoPosterUrl(
   return `${prefix}/upload/so_1,f_auto,q_auto,w_${width},c_limit/${jpgSuffix}`;
 }
 
+export type CloudinaryAspectMode = "limit" | "4:5" | "1:1";
+
 /**
  * Generates standardized Cloudinary transformation URLs (`f_auto,q_auto,w_400|800|1200`)
  * to stay strictly within Cloudinary credit budgets without unlimited variant permutations.
- * For video URLs passed into image slots, safely emits a JPG poster frame transformation.
+ * Uses optional standardized aspect smart-cropping (`4:5` or `1:1` with `c_fill,g_auto`)
+ * so portrait cards and thumbnails never suffer extreme crop distortion.
  */
 export function buildCloudinaryUrl(
   secureUrl: string,
-  width: StandardizedWidth = 800
+  width: StandardizedWidth = 800,
+  aspect: CloudinaryAspectMode = "limit"
 ): string {
   if (!secureUrl.includes("res.cloudinary.com") || !secureUrl.includes("/upload/")) {
     return secureUrl;
@@ -62,9 +66,20 @@ export function buildCloudinaryUrl(
   }
   const [prefix, suffix] = secureUrl.split("/upload/");
   if (!prefix || !suffix) return secureUrl;
-  // Avoid duplicating transforms if already inserted
-  if (suffix.startsWith("f_auto,q_auto")) {
+  if (
+    suffix.startsWith("f_auto,q_auto") ||
+    suffix.startsWith("so_1,f_auto,q_auto")
+  ) {
     return secureUrl;
   }
+
+  if (aspect === "4:5") {
+    const height = Math.round(width * 1.25);
+    return `${prefix}/upload/f_auto,q_auto,w_${width},h_${height},c_fill,g_auto/${suffix}`;
+  }
+  if (aspect === "1:1") {
+    return `${prefix}/upload/f_auto,q_auto,w_${width},h_${width},c_fill,g_auto/${suffix}`;
+  }
+
   return `${prefix}/upload/f_auto,q_auto,w_${width},c_limit/${suffix}`;
 }

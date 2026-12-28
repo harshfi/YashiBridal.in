@@ -55,8 +55,9 @@ export default async function CategoriesIndexPage() {
               >
                 {cat.imageUrl ? (
                   <img
-                    src={buildCloudinaryUrl(cat.imageUrl, 800)}
+                    src={buildCloudinaryUrl(cat.imageUrl, 800, "4:5")}
                     alt={cat.name}
+                    loading="eager"
                     className="w-full h-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-105"
                   />
                 ) : null}
@@ -87,7 +88,7 @@ export default async function CategoriesIndexPage() {
               <div className="aspect-[4/5] bg-[#F3EFE9] overflow-hidden relative">
                 {cat.imageUrl ? (
                   <img
-                    src={buildCloudinaryUrl(cat.imageUrl, 800)}
+                    src={buildCloudinaryUrl(cat.imageUrl, 800, "4:5")}
                     alt={cat.name}
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
