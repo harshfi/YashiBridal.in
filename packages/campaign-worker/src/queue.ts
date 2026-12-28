@@ -25,7 +25,8 @@ export async function claimCampaignBatch(params: {
   leaseDurationMs?: number;
 }): Promise<ClaimedRecipientRow[]> {
   const leaseMs = params.leaseDurationMs ?? 60_000;
-  const leaseUntil = new Date(Date.now() + leaseMs);
+  const now = new Date();
+  const leaseUntil = new Date(now.getTime() + leaseMs);
 
   return prisma.$transaction(async (tx) => {
     const claimed = await tx.$queryRaw<
@@ -45,7 +46,7 @@ export async function claimCampaignBatch(params: {
         FROM "CampaignRecipient" cr
         INNER JOIN "Campaign" c ON c.id = cr."campaignId"
         WHERE cr.status IN ('QUEUED', 'RETRY_SCHEDULED')
-          AND cr."nextAttemptAt" <= NOW()
+          AND cr."nextAttemptAt" <= ${now}
           AND c.status = 'RUNNING'
         ORDER BY cr."createdAt" ASC
         FOR UPDATE OF cr SKIP LOCKED
@@ -57,7 +58,7 @@ export async function claimCampaignBatch(params: {
         "workerId" = ${params.workerId},
         "leaseExpiresAt" = ${leaseUntil},
         "attemptCount" = cr."attemptCount" + 1,
-        "updatedAt" = NOW()
+        "updatedAt" = ${now}
       FROM candidate
       WHERE cr.id = candidate.id
       RETURNING

@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@repo/types": ["packages/types/src/index.ts"],
+      "@repo/config": ["packages/config/src/index.ts"],
+      "@repo/config/env": ["packages/config/src/env.ts"],
+      "@repo/utils": ["packages/utils/src/index.ts"],
+      "@repo/validators": ["packages/validators/src/index.ts"],
+      "@repo/database": ["packages/database/src/index.ts"],
+      "@repo/auth": ["packages/auth/src/index.ts"],
+      "@repo/auth/client": ["packages/auth/src/client.ts"],
+      "@repo/integrations": ["packages/integrations/src/index.ts"],
+      "@repo/integrations/*": ["packages/integrations/src/*.ts"],
+      "@repo/services": ["packages/services/src/index.ts"],
+      "@repo/campaign-worker": ["packages/campaign-worker/src/index.ts"]
+    }
+  },
+  "include": ["tests/**/*.ts"]
+}
