@@ -95,6 +95,28 @@ export function ProductDetailView({
   const activeImage = images[activeImageIdx] ?? images[0]!;
   const activeIsVideo = isVideoMedia(activeImage.secureUrl, activeImage.format);
 
+  const handleSelectVariant = (variant: ProductVariantData, variantIdx: number) => {
+    setSelectedVariantId(variant.id);
+    setViewMode("GALLERY");
+
+    const linkedUrl = variant.attributes?.imageUrl?.trim();
+    if (linkedUrl) {
+      const exactIdx = images.findIndex((img) => img.secureUrl === linkedUrl);
+      if (exactIdx >= 0) {
+        setActiveImageIdx(exactIdx);
+        return;
+      }
+    }
+
+    const stillIndices = images
+      .map((img, idx) => (!isVideoMedia(img.secureUrl, img.format) ? idx : -1))
+      .filter((idx) => idx >= 0);
+
+    if (stillIndices.length > 0) {
+      setActiveImageIdx(stillIndices[variantIdx % stillIndices.length]!);
+    }
+  };
+
   useEffect(() => {
     trackAnalyticsClient({
       eventType: "PRODUCT_VIEW",
@@ -381,27 +403,46 @@ export function ProductDetailView({
                 Select Option
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {product.variants.map((v) => {
+                {product.variants.map((v, vIdx) => {
                   const selected = v.id === activeVariant?.id;
+                  const optionPricePaise = v.priceOverridePaise ?? product.basePricePaise;
+                  const linkedUrl = v.attributes?.imageUrl?.trim();
+                  const stillPool = images.filter(
+                    (img) => !isVideoMedia(img.secureUrl, img.format)
+                  );
+                  const optionThumbUrl =
+                    linkedUrl ||
+                    stillPool[vIdx % Math.max(1, stillPool.length)]?.secureUrl;
+
                   return (
                     <button
                       key={v.id}
                       type="button"
-                      onClick={() => setSelectedVariantId(v.id)}
-                      className={`text-left px-3.5 py-2.5 border text-sm transition-colors ${
+                      onClick={() => handleSelectVariant(v, vIdx)}
+                      className={`text-left px-3 py-2.5 border text-sm transition-colors flex items-center gap-3 ${
                         selected
                           ? "border-[#2C1810] bg-[#2C1810] text-white"
                           : "border-[#E7E1D8] bg-white text-[#1C1917] hover:border-[#A67C52]"
                       }`}
                     >
-                      <span className="font-medium block">{v.name}</span>
-                      {v.priceOverridePaise ? (
-                        <span
-                          className={`text-xs ${selected ? "text-[#E5C89B]" : "text-[#78716C]"}`}
-                        >
-                          {formatINR(v.priceOverridePaise)}
-                        </span>
+                      {optionThumbUrl ? (
+                        <img
+                          src={buildCloudinaryUrl(optionThumbUrl, 400)}
+                          alt=""
+                          aria-hidden="true"
+                          className="w-10 h-12 object-cover shrink-0 border border-black/10 bg-[#F3EFE9]"
+                        />
                       ) : null}
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium block leading-snug">{v.name}</span>
+                        <span
+                          className={`text-xs font-semibold block mt-0.5 ${
+                            selected ? "text-[#E5C89B]" : "text-[#57534E]"
+                          }`}
+                        >
+                          {formatINR(optionPricePaise)}
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
