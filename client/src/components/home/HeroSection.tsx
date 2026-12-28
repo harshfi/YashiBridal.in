@@ -1,8 +1,17 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MessageCircle } from "lucide-react";
-import { safeCreateWhatsAppLink } from "@repo/utils";
+import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
+import { buildCloudinaryUrl, safeCreateWhatsAppLink } from "@repo/utils";
 import { Product3DShowcase } from "@/components/three/Product3DShowcase";
+
+export interface HeroSlide {
+  imageUrl: string;
+  eyebrow: string;
+  title: string;
+  href: string;
+}
 
 interface HeroSectionProps {
   brandName: string;
@@ -13,6 +22,7 @@ interface HeroSectionProps {
   heroImageUrl?: string | null;
   heroModelUrl?: string | null;
   whatsappNumber: string;
+  slides?: HeroSlide[];
 }
 
 export function HeroSection({
@@ -24,7 +34,35 @@ export function HeroSection({
   heroImageUrl,
   heroModelUrl,
   whatsappNumber,
+  slides,
 }: HeroSectionProps) {
+  const slideList: HeroSlide[] =
+    slides && slides.length > 0
+      ? slides
+      : [
+          {
+            imageUrl: heroImageUrl || "/images/hero-bridal-atelier.svg",
+            eyebrow: brandName,
+            title: "Explore Bridal Couture",
+            href: "/products",
+          },
+        ];
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (slideList.length <= 1 || paused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) {
+        setActiveSlide((prev) => (prev + 1) % slideList.length);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [slideList.length, paused]);
+
+  const current = slideList[activeSlide] ?? slideList[0]!;
   const waHref = safeCreateWhatsAppLink(
     whatsappNumber,
     `Hello ${brandName}! I would like to explore your bridal collection.`
@@ -71,17 +109,77 @@ export function HeroSection({
           </p>
         </div>
 
-        {/* Visual showcase: static LCP image or progressive 3D ornament */}
-        <div className="lg:col-span-5 relative">
-          <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-xl">
+        {/* Interactive Hero Showcase Carousel */}
+        <div
+          className="lg:col-span-5 relative"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Hero showcase"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-xl group">
             <img
-              src={heroImageUrl || "/images/hero-bridal-atelier.svg"}
-              alt={`${brandName} Hero Showcase`}
+              src={buildCloudinaryUrl(current.imageUrl, 1200)}
+              alt={`${brandName} — ${current.title}`}
               fetchPriority="high"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-opacity duration-500"
             />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+
+            {slideList.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveSlide((prev) => (prev - 1 + slideList.length) % slideList.length)
+                  }
+                  aria-label="Previous hero slide"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSlide((prev) => (prev + 1) % slideList.length)}
+                  aria-label="Next hero slide"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            ) : null}
+
+            <div className="absolute right-4 bottom-4 left-4 md:left-52 flex items-end justify-between gap-2 text-white">
+              <Link href={current.href} className="min-w-0 hover:underline">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#E5C89B]">
+                  {current.eyebrow}
+                </p>
+                <p className="font-editorial text-lg leading-tight truncate">
+                  {current.title}
+                </p>
+              </Link>
+              {slideList.length > 1 ? (
+                <div className="flex items-center gap-1.5 shrink-0 pb-1">
+                  {slideList.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveSlide(idx)}
+                      aria-label={`Hero slide ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        activeSlide === idx
+                          ? "w-5 bg-[#E5C89B]"
+                          : "w-1.5 bg-white/55 hover:bg-white"
+                      }`}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
             {heroModelUrl ? (
-              <div className="hidden md:block absolute bottom-4 left-4 w-44 h-44 shadow-2xl border border-[#E7E1D8] bg-[#FAF8F5]">
+              <div className="hidden md:block absolute bottom-4 left-4 w-40 h-40 shadow-2xl border border-[#E7E1D8] bg-[#FAF8F5]">
                 <Product3DShowcase
                   modelUrl={heroModelUrl}
                   posterUrl={heroImageUrl || "/images/hero-bridal-atelier.svg"}
