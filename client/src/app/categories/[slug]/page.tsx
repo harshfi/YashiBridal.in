@@ -1,0 +1,86 @@
+import React, { Suspense } from "react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import {
+  getCachedCategories,
+  getCachedCollections,
+  getCachedFilterFacets,
+  getPublicCategoryBySlug,
+  listPublicProducts,
+} from "@/lib/storefront";
+import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const cat = await getPublicCategoryBySlug(slug);
+  if (!cat) return { title: "Category Not Found" };
+  return {
+    title: cat.seoTitle || cat.name,
+    description: cat.seoDescription || cat.description,
+  };
+}
+
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { slug } = await params;
+  const resolved = await searchParams;
+  const category = await getPublicCategoryBySlug(slug);
+  if (!category) notFound();
+
+  const flatParams: Record<string, string> = {};
+  for (const [k, v] of Object.entries(resolved)) {
+    if (typeof v === "string") flatParams[k] = v;
+  }
+  flatParams.category = slug;
+
+  const [result, categories, collections, facets] = await Promise.all([
+    listPublicProducts(flatParams),
+    getCachedCategories(),
+    getCachedCollections(false),
+    getCachedFilterFacets(),
+  ]);
+
+  return (
+    <div>
+      <section className="bg-[#F3EFE9] border-b border-[#E7E1D8] py-10 sm:py-14">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+          <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
+            Category
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1C1917]">
+            {category.name}
+          </h1>
+          {category.description ? (
+            <p className="text-sm sm:text-base text-[#57534E] mt-2 max-w-2xl">
+              {category.description}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <Suspense fallback={<div className="p-12 text-sm">Loading category...</div>}>
+        <CatalogueBrowser
+          products={result.items}
+          total={result.total}
+          page={result.page}
+          totalPages={result.totalPages}
+          categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
+          collections={collections.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
+          facets={facets}
+          lockedCategorySlug={slug}
+        />
+      </Suspense>
+    </div>
+  );
+}

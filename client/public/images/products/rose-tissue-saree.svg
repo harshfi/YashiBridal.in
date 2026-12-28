@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F5EFE8"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M460 290C560 265 670 280 740 320L820 1210C680 1255 470 1255 370 1200L460 290Z" fill="#CFA195" stroke="#8E6640" stroke-width="3"/>
+  <path d="M460 290L780 680L755 980L410 540Z" fill="#DCB4A8" stroke="#F8E9D2" stroke-width="2"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">PADMAVATI ROSE TISSUE</text>
+</svg>

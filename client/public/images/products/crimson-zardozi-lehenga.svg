@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F5EFE6"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M510 310L600 270L690 310L655 470H545L510 310Z" fill="#7D1823" stroke="#D4AF37" stroke-width="2.5"/>
+  <path d="M540 500H660L890 1240C720 1310 480 1310 310 1240L540 500Z" fill="#8B1E2B" stroke="#D4AF37" stroke-width="3"/>
+  <path d="M565 500L425 1272M600 500V1288M635 500L775 1272" stroke="#E5C89B" stroke-width="1.5" stroke-opacity="0.75"/>
+  <path d="M330 1185C490 1245 710 1245 870 1185" stroke="#E5C89B" stroke-width="2.5" stroke-dasharray="10 6"/>
+  <circle cx="600" cy="210" r="34" stroke="#A67C52" stroke-width="1.5"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">MAHARANI CRIMSON ZARDOZI</text>
+</svg>
