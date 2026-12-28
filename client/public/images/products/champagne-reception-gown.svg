@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F7F3EC"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M515 290L600 330L685 290L655 480H545L515 290Z" fill="#DFCBB2" stroke="#A67C52" stroke-width="2.5"/>
+  <path d="M545 480H655L920 1250C720 1315 480 1315 280 1250L545 480Z" fill="#E8D7C1" stroke="#A67C52" stroke-width="2.5"/>
+  <path d="M575 480C520 820 450 1060 390 1270M625 480C680 820 750 1060 810 1270" stroke="#A67C52" stroke-width="1.5" stroke-opacity="0.55"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">NOOR CHAMPAGNE COUTURE GOWN</text>
+</svg>

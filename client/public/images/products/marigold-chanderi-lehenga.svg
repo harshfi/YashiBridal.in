@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F6F1E7"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M515 310L600 275L685 310L655 470H545L515 310Z" fill="#D99429" stroke="#2C1810" stroke-width="2"/>
+  <path d="M542 500H658L880 1240C705 1305 495 1305 320 1240L542 500Z" fill="#E3A83B" stroke="#8E6640" stroke-width="3"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">DEVIKA MARIGOLD CHANDERI</text>
+</svg>

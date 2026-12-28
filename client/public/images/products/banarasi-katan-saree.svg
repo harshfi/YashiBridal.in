@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F4EFE7"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <!-- Draped Banarasi saree silhouette -->
+  <path d="M460 280C560 250 670 265 740 310L820 1210C680 1255 470 1255 370 1200L460 280Z" fill="#9E2A2B" stroke="#D4AF37" stroke-width="3"/>
+  <path d="M460 280L780 680L755 980L410 540Z" fill="#B63A32" fill-opacity="0.88" stroke="#E8C988" stroke-width="2"/>
+  <path d="M375 1140C520 1190 690 1190 812 1145" stroke="#E8C988" stroke-width="6"/>
+  <circle cx="595" cy="840" r="24" stroke="#E8C988" stroke-width="2"/>
+  <circle cx="655" cy="940" r="18" stroke="#E8C988" stroke-width="2"/>
+  <circle cx="535" cy="960" r="18" stroke="#E8C988" stroke-width="2"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">KASHI GOLD BANARASI KATAN</text>
+</svg>

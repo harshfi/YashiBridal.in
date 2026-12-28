@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <defs>
+    <linearGradient id="bgHero" x1="0" y1="0" x2="1200" y2="1500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2C1810"/>
+      <stop offset="55%" stop-color="#3F2117"/>
+      <stop offset="100%" stop-color="#1C1917"/>
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A67C52" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldStroke" x1="0" y1="0" x2="1200" y2="1500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5C89B"/>
+      <stop offset="50%" stop-color="#C99E67"/>
+      <stop offset="100%" stop-color="#8E6640"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bgHero)"/>
+  <rect width="1200" height="1500" fill="url(#goldGlow)"/>
+  <rect x="64" y="64" width="1072" height="1372" stroke="url(#goldStroke)" stroke-opacity="0.35" stroke-width="1.5"/>
+  <rect x="84" y="84" width="1032" height="1332" stroke="url(#goldStroke)" stroke-opacity="0.18" stroke-width="1"/>
+  <!-- Architectural arch -->
+  <path d="M260 1320V560C260 350 420 220 600 220C780 220 940 350 940 560V1320" stroke="url(#goldStroke)" stroke-width="2" stroke-opacity="0.6"/>
+  <path d="M300 1320V575C300 390 440 270 600 270C760 270 900 390 900 575V1320" stroke="url(#goldStroke)" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="6 8"/>
+  <!-- Lehenga couture drape silhouette -->
+  <path d="M525 460L600 425L675 460L650 590H550L525 460Z" fill="#7B1E26" stroke="url(#goldStroke)" stroke-width="2"/>
+  <path d="M548 615H652L825 1230C710 1280 490 1280 375 1230L548 615Z" fill="#6A1820" stroke="url(#goldStroke)" stroke-width="2.5"/>
+  <!-- Vertical zardozi panels -->
+  <path d="M575 615L470 1255M600 615V1268M625 615L730 1255" stroke="url(#goldStroke)" stroke-width="1.5" stroke-opacity="0.7"/>
+  <!-- Scalloped border hem -->
+  <path d="M375 1230Q430 1200 487 1246Q543 1212 600 1260Q657 1212 713 1246Q770 1200 825 1230" stroke="url(#goldStroke)" stroke-width="3" fill="none"/>
+  <circle cx="600" cy="360" r="46" stroke="url(#goldStroke)" stroke-width="1.5" stroke-opacity="0.65"/>
+  <circle cx="600" cy="360" r="18" fill="url(#goldStroke)" fill-opacity="0.45"/>
+  <text x="600" y="1370" text-anchor="middle" fill="#E5C89B" font-family="Georgia, serif" font-size="22" letter-spacing="8">YASHI BRIDAL ATELIER</text>
+</svg>

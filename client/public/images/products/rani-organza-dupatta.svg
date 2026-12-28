@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F7F1EB"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M320 340C520 260 710 260 880 340L920 1160C710 1230 490 1230 280 1160L320 340Z" fill="#B83B64" fill-opacity="0.85" stroke="#E5C89B" stroke-width="4"/>
+  <path d="M360 390C520 325 690 325 840 390L870 1110C690 1165 510 1165 330 1110L360 390Z" stroke="#E5C89B" stroke-width="1.5" stroke-dasharray="8 8"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">ZARINA RANI ORGANZA VEIL</text>
+</svg>

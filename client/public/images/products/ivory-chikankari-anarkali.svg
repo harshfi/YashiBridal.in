@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" fill="none">
+  <rect width="1200" height="1500" fill="#F6F2EB"/>
+  <rect x="48" y="48" width="1104" height="1404" stroke="#A67C52" stroke-opacity="0.3" stroke-width="1.5"/>
+  <path d="M515 280L600 320L685 280L660 510L840 1220C680 1275 520 1275 360 1220L540 510L515 280Z" fill="#EFE7DA" stroke="#A67C52" stroke-width="2.5"/>
+  <path d="M560 490V1245M600 490V1252M640 490V1245" stroke="#A67C52" stroke-width="1.2" stroke-dasharray="5 6"/>
+  <text x="600" y="1390" text-anchor="middle" fill="#2C1810" font-family="Georgia, serif" font-size="22" letter-spacing="6">AANYA IVORY CHIKANKARI</text>
+</svg>
