@@ -81,7 +81,7 @@ export async function claimCampaignBatch(params: {
 
 /**
  * Recovers recipients stuck in PROCESSING whose worker lease has expired
- * (e.g., due to Lambda timeout or process crash).
+ * (e.g., due to serverless function timeout or process crash).
  */
 export async function reclaimExpiredLeases(): Promise<{
   requeued: number;

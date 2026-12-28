@@ -47,6 +47,9 @@ importers:
       '@repo/auth':
         specifier: workspace:*
         version: link:../packages/auth
+      '@repo/campaign-worker':
+        specifier: workspace:*
+        version: link:../packages/campaign-worker
       '@repo/config':
         specifier: workspace:*
         version: link:../packages/config

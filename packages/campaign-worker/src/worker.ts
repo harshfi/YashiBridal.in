@@ -28,7 +28,7 @@ export interface WorkerCycleResult {
 }
 
 /**
- * Executes a bounded worker invocation (safe for AWS Lambda 15-min ceiling or cron).
+ * Executes a bounded worker invocation (safe for serverless cron or local CLI loop).
  */
 export async function runWorkerCycle(
   options: WorkerCycleOptions = {}

@@ -34,6 +34,7 @@ export const adminEnvSchema = z.object({
   WHATSAPP_APP_SECRET: z.string().optional().default(""),
   WHATSAPP_GRAPH_API_VERSION: z.string().default("v24.0"),
   WHATSAPP_SEND_MODE: z.enum(["live", "mock"]).default("mock"),
+  CRON_SECRET: z.string().optional().default(""),
 });
 
 export const workerEnvSchema = z.object({

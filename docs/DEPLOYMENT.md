@@ -1,73 +1,69 @@
-# Deployment & Operations Guide (AWS Amplify + Lambda ZIP, Zero Docker)
+# Deployment & Operations Guide (Vercel Hosting + Neon PostgreSQL, Zero Docker)
 
 ## 1. Architecture Overview
 
-- **Customer Storefront (`client/`):** Deployed independently on AWS Amplify Hosting (`www.example.com`).
-- **Admin & Webhooks (`admin/`):** Deployed independently on AWS Amplify Hosting (`admin.example.com`).
-- **Database:** Cloud-hosted PostgreSQL (Amazon RDS PostgreSQL, Neon, or Supabase Postgres) connected via `DATABASE_URL` and Prisma 7 `@prisma/adapter-pg`.
-- **Background Worker (`packages/campaign-worker`):** Standard AWS Lambda ZIP deployment (`infrastructure/campaign-worker/package-lambda-zip.sh`) triggered every 1 minute by Amazon EventBridge Scheduler.
-- **No Docker:** Zero Dockerfiles, containers, or Testcontainers are required anywhere.
+- **Customer Storefront (`client/`):** Deployed independently as a Vercel Next.js project (`www.yashibridal.in`) using `client/vercel.json` (Root Directory: `client`).
+- **Admin, Webhooks & Cron Worker (`admin/`):** Deployed independently as a Vercel Next.js project (`admin.yashibridal.in`) using `admin/vercel.json` (Root Directory: `admin`).
+- **Database:** **Neon Serverless PostgreSQL** (`neon.com`) connected via `DATABASE_URL` (pooled Neon URL with `?sslmode=require`) and Prisma 7 `@prisma/adapter-pg`. Neon scales to zero after 5 minutes of inactivity and auto-wakes automatically on the next request.
+- **Background Campaign Processing:**
+  - Launching a campaign (`POST /api/campaigns/[id]/launch`) triggers an initial bounded worker pass via Next.js `after()`.
+  - Scheduled campaigns, retries, and large queued batches are processed via `/api/cron/campaign-worker` (authenticated with `Authorization: Bearer <CRON_SECRET>`):
+    - **Vercel Hobby ($0/mo):** Daily fallback cron (`0 9 * * *` in `admin/vercel.json`) + external scheduler (e.g. GitHub Actions `schedule` or `cron-job.org`) calling `POST https://admin.yashibridal.in/api/cron/campaign-worker` with `CRON_SECRET`.
+    - **Vercel Pro:** Change `admin/vercel.json` cron schedule to `* * * * *` for native 1-minute execution.
+    - **Local / Standalone Worker:** `pnpm dev:worker` (or `node packages/campaign-worker/dist/cli.cjs`) can also run continuously from any Node host against Neon `DATABASE_URL`.
+- **No Docker:** Zero Dockerfiles, containers, or Testcontainers are used anywhere.
 
-## 2. AWS Amplify Gen 3 Setup (Following Official `deploy-with-ai-agents.md`)
+## 2. Neon PostgreSQL Setup
 
-1. **Prerequisites Verified Locally:**
-   - AWS CLI v2 (`aws-cli/2.44.8` with `aws amplifygen3`) and the `aws-amplify` v3 agent skill are installed.
-2. **Authenticate Your AWS Account:**
+1. Create a free project at **neon.com** (choose Singapore `aws-ap-southeast-1` or Mumbai if available on your plan).
+2. Copy both Neon connection strings from the **Connect** modal:
+   - **Direct connection URL** (recommended for migrations — e.g. `postgresql://...ep-...-direct.../neondb?sslmode=require`).
+   - **Pooled connection URL** (recommended for Vercel serverless runtime `DATABASE_URL` — e.g. `postgresql://...ep-...-pooler.../neondb?sslmode=require`).
+3. Apply the single authoritative Prisma schema & create your first `SUPER_ADMIN`:
    ```bash
-   aws login
-   aws sts get-caller-identity
+   export NEON_DIRECT_URL="postgresql://..."
+   DATABASE_URL="$NEON_DIRECT_URL" pnpm db:migrate:deploy
+   DATABASE_URL="$NEON_DIRECT_URL" ADMIN_EMAIL="owner@yashibridal.in" ADMIN_PASSWORD="<strong-12+-char-password>" pnpm admin:create
    ```
-3. **Create & Deploy `client/` Independently:**
-   ```bash
-   cd client
-   aws amplifygen3 create --name yashibridal-client
-   aws amplifygen3 var set DATABASE_URL "<POSTGRES_URL>" --secret --app yashibridal-client
-   aws amplifygen3 var set REVALIDATION_SECRET "<SHARED_SECRET>" --secret --app yashibridal-client
-   aws amplifygen3 var set NEXT_PUBLIC_APP_URL "https://www.example.com" --app yashibridal-client
-   aws amplifygen3 var set ANALYTICS_ENABLED "true" --app yashibridal-client
-   aws amplifygen3 deploy --app yashibridal-client
-   ```
-4. **Create & Deploy `admin/` Independently:**
-   ```bash
-   cd admin
-   aws amplifygen3 create --name yashibridal-admin
-   aws amplifygen3 var set DATABASE_URL "<POSTGRES_URL>" --secret --app yashibridal-admin
-   aws amplifygen3 var set BETTER_AUTH_SECRET "<32_CHAR_SECRET>" --secret --app yashibridal-admin
-   aws amplifygen3 var set BETTER_AUTH_URL "https://admin.example.com" --app yashibridal-admin
-   aws amplifygen3 var set STOREFRONT_URL "https://www.example.com" --app yashibridal-admin
-   aws amplifygen3 var set REVALIDATION_SECRET "<SHARED_SECRET>" --secret --app yashibridal-admin
-   aws amplifygen3 var set CLOUDINARY_CLOUD_NAME "<CLOUD_NAME>" --app yashibridal-admin
-   aws amplifygen3 var set CLOUDINARY_API_KEY "<API_KEY>" --secret --app yashibridal-admin
-   aws amplifygen3 var set CLOUDINARY_API_SECRET "<API_SECRET>" --secret --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_ACCESS_TOKEN "<META_TOKEN>" --secret --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_PHONE_NUMBER_ID "<PHONE_ID>" --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_BUSINESS_ACCOUNT_ID "<WABA_ID>" --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_VERIFY_TOKEN "<VERIFY_TOKEN>" --secret --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_APP_SECRET "<APP_SECRET>" --secret --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_GRAPH_API_VERSION "v24.0" --app yashibridal-admin
-   aws amplifygen3 var set WHATSAPP_SEND_MODE "live" --app yashibridal-admin
-   aws amplifygen3 deploy --app yashibridal-admin
-   ```
-   *(Pass `-e production` only after verifying the preview URL and confirming production rollout.)*
+   *(Optional demo data: `DATABASE_URL="$NEON_DIRECT_URL" pnpm db:seed`)*
 
-   Alternatively, connect the GitHub repository via `amplify.yml` in the AWS Amplify Console with two separate apps (`AMPLIFY_MONOREPO_APP_ROOT=client` and `AMPLIFY_MONOREPO_APP_ROOT=admin`).
+## 3. Vercel Project 1 — Storefront (`client/`)
 
-## 3. Database Migrations & Backups
-- **Controlled Single Migration Workflow:** Run `DATABASE_URL="<PROD_URL>" pnpm db:migrate:deploy` from CI or a trusted operator shell prior to code promotion. Never run destructive `prisma migrate reset` on production.
-- **First Production Admin:** Run `DATABASE_URL="<PROD_URL>" ADMIN_EMAIL="..." ADMIN_PASSWORD="..." pnpm admin:create`.
-- **Backups:** Enable automated daily snapshots & Point-in-Time Recovery (PITR) on your managed PostgreSQL provider (Neon/RDS/Amplify Pro).
+Create a Vercel project pointing at this GitHub repo:
+- **Root Directory:** `client`
+- **Build & Install Settings:** Auto-loaded from `client/vercel.json` (`cd .. && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate`, build `cd .. && pnpm build:client`). Ensure **"Include source files outside of the Root Directory"** is enabled in Project Settings -> Build and Deployment.
+- **Environment Variables:**
+  - `DATABASE_URL` = Neon pooled connection string (`?sslmode=require`)
+  - `NEXT_PUBLIC_APP_URL` = `https://www.yashibridal.in` (or your `*.vercel.app` preview/prod URL)
+  - `CLOUDINARY_CLOUD_NAME` = `<your-cloud-name>` (e.g. `kjhesefs`)
+  - `REVALIDATION_SECRET` = `<shared-random-32byte-hex>`
+  - `ANALYTICS_ENABLED` = `true`
 
-## 4. Campaign Worker Lambda ZIP Deployment
-```bash
-bash infrastructure/campaign-worker/package-lambda-zip.sh
-# Deploy packages/campaign-worker/dist/campaign-worker-lambda.zip via SAM / CloudFormation:
-sam deploy --template-file infrastructure/campaign-worker/template.yaml --stack-name yashibridal-worker --capabilities CAPABILITY_IAM
-```
+*(Do NOT add WhatsApp Cloud API secrets to `client/`.)*
 
-## 5. Estimated Monthly Infrastructure Costs (India Low-Traffic Baseline)
-- **AWS Amplify Hosting (Basic Free Tier, 2 apps):** \$0/month within 5 vCPU-hours hosting compute, 100 GB transfer, and 1M requests (Note: Basic tier pauses if exceeded; Pro is \$20/month/plan).
-- **Cloud PostgreSQL (Neon Free / Supabase Free / RDS Free Tier):** \$0/month within 0.5–1 GB storage; ~\$15–\$25/month once scaling beyond free compute/storage limits.
-- **Cloudinary Free Tier:** \$0/month within 25 monthly credits (1 credit = 1,000 transformations or 1 GB storage/bandwidth).
-- **AWS Lambda + EventBridge Scheduler:** \$0/month within permanent free tier (1M Lambda requests + 400k GB-seconds + 14M Scheduler triggers/month). ~43,200 1-minute scheduler ticks/month uses < 5% of free allowances.
-- **WhatsApp Cloud API:** Billed separately per delivered message by Meta (see `docs/WHATSAPP_SETUP.md`).
-- **Note:** Zero costs are never guaranteed permanently; monitor AWS Billing Alerts and Cloudinary credit usage.
+## 4. Vercel Project 2 — Admin (`admin/`)
+
+Create a second independent Vercel project pointing at the same GitHub repo:
+- **Root Directory:** `admin`
+- **Build & Install Settings:** Auto-loaded from `admin/vercel.json` (`cd .. && pnpm build:admin`). Enable **"Include source files outside of the Root Directory"**.
+- **Environment Variables:**
+  - `DATABASE_URL` = Neon pooled connection string (`?sslmode=require`)
+  - `BETTER_AUTH_SECRET` = `<random-32byte-hex>`
+  - `BETTER_AUTH_URL` = `https://admin.yashibridal.in`
+  - `NEXT_PUBLIC_APP_URL` = `https://admin.yashibridal.in`
+  - `STOREFRONT_URL` = `https://www.yashibridal.in`
+  - `REVALIDATION_SECRET` = `<same-shared-secret-as-client>`
+  - `CRON_SECRET` = `<random-32byte-hex>`
+  - `CLOUDINARY_CLOUD_NAME` = `<your-cloud-name>`
+  - `CLOUDINARY_API_KEY` = `<your-api-key>`
+  - `CLOUDINARY_API_SECRET` = `<your-api-secret>`
+  - `WHATSAPP_GRAPH_API_VERSION` = `v24.0`
+  - `WHATSAPP_SEND_MODE` = `mock` (switch to `live` only when real Meta tokens are configured)
+  - `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` (when enabling live Meta Cloud API)
+
+## 5. Backups & Cost Baseline
+
+- **Vercel Hobby (2 projects):** \$0/month within Hobby personal/non-commercial limits (**Note:** Vercel Pro at \$20/seat/month is required for commercial teams and 1-minute `vercel.json` cron intervals).
+- **Neon Free Tier:** \$0/month within 1 GB storage per project, 100 CU-hours/month, 5 GB egress, and 6-hour instant restore history. Upgrade to Neon Launch/Scale for higher traffic, longer PITR retention, or disabling scale-to-zero.
+- **Cloudinary Free Tier:** \$0/month within 25 monthly credits.
+- **Meta WhatsApp Cloud API:** Billed directly per delivered message by Meta (see `docs/WHATSAPP_SETUP.md`).

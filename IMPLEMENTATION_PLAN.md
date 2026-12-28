@@ -43,11 +43,11 @@ Build a complete, production-ready WhatsApp-first product catalogue (`client/`) 
 - Campaigns (`/campaigns`, `/campaigns/create`, `/campaigns/[id]`): 5-step wizard (Info, Audience with live exclusion breakdown, Personalization + variable mapping, Scheduling in `Asia/Kolkata` stored UTC, Review + India INR cost estimate + budget guardrails + test-send + dry-run + explicit launch confirmation), pause/resume/cancel, live progress & Recharts analytics, paginated recipient statuses, CSV export.
 - Incoming Messages Inbox (`/messages`) with conversation search, 24h customer-service window indicator, template fallback, and automatic `STOP`/`UNSUBSCRIBE` opt-out processing.
 - Webhook endpoint (`/api/webhooks/whatsapp`) GET verification + POST HMAC-SHA256 verification + idempotent event processing.
-- Background Worker (`packages/campaign-worker`): CLI runner (`pnpm dev:worker`) + AWS Lambda handler (`infrastructure/campaign-worker`), `FOR UPDATE SKIP LOCKED` lease claiming, crash recovery, rate-limit backoff, and retry scheduling.
+- Background Worker (`packages/campaign-worker`): CLI runner (`pnpm dev:worker`) + Vercel Cron route (`/api/cron/campaign-worker`) & Next.js `after()` launch trigger, `FOR UPDATE SKIP LOCKED` lease claiming, crash recovery, rate-limit backoff, and retry scheduling.
 
 ### Phase 9, 10, 11 — Verification, Load Testing & Deployment Readiness
 - Unit tests (Vitest), integration tests (real PostgreSQL), 12,000-contact load test suite (`tests/load/`).
 - Production builds for `client/`, `admin/`, and `campaign-worker` (verifying bundle isolation: no Three.js in `admin/`, no secrets/admin code in `client/`).
 - Live browser verification via Playwright / browser subagent across desktop (`1440px`) and mobile (`375px`/`390px`), including WebGL-disabled & reduced-motion checks and cross-app admin->client propagation.
 - Lighthouse / Core Web Vitals checks.
-- Complete documentation (`README.md`, `docs/*`), `amplify.yml`, `infrastructure/`, `.github/workflows/ci.yml`, and final engineering report.
+- Complete documentation (`README.md`, `docs/*`), `client/vercel.json`, `admin/vercel.json`, `infrastructure/scheduler/`, `.github/workflows/ci.yml`, and final engineering report.

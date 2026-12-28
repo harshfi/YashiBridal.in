@@ -20,10 +20,9 @@ packages/
   ├── auth/                # Better Auth server & RBAC permission helpers
   ├── integrations/        # Cloudinary signed uploads, Meta WhatsApp Cloud API + mock, revalidation
   ├── services/            # 13 shared domain business services
-  └── campaign-worker/     # Durable FOR UPDATE SKIP LOCKED queue processor & Lambda ZIP target
+  └── campaign-worker/     # Durable FOR UPDATE SKIP LOCKED queue processor & cron target
 infrastructure/
-  ├── campaign-worker/     # Lambda ZIP build script & SAM template
-  └── scheduler/           # EventBridge Scheduler configuration
+  └── scheduler/           # Vercel Cron & external scheduler configuration
 tests/
   ├── unit/                # Vitest unit tests
   ├── integration/         # Real PostgreSQL integration tests (no Docker)
@@ -70,7 +69,7 @@ docs/                      # API, Security, Deployment, Performance, WhatsApp Se
 - [Architecture Overview](./ARCHITECTURE.md)
 - [API Reference](./docs/API.md)
 - [Security Architecture](./docs/SECURITY.md)
-- [Deployment Guide (AWS Amplify & Lambda ZIP)](./docs/DEPLOYMENT.md)
+- [Deployment Guide (Vercel & Neon PostgreSQL)](./docs/DEPLOYMENT.md)
 - [Performance & 12K Load Benchmarks](./docs/PERFORMANCE.md)
 - [Meta WhatsApp Cloud API Setup](./docs/WHATSAPP_SETUP.md)
 - [Campaign Operations & Guardrails](./docs/CAMPAIGN_OPERATIONS.md)

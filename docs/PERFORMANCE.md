@@ -21,7 +21,7 @@ Measured against production `next start` (`client/` on `http://localhost:3002`, 
   - Hero copy, CTA, and LCP SVG/image render immediately via SSR without waiting for WebGL.
   - `ThreeProductCanvas` is dynamically imported (`ssr: false`), pauses `frameloop` via `IntersectionObserver` when scrolled out of view or when `document.hidden === true`, caps DPR at `[1, 1.75]`, honors `prefers-reduced-motion`, and degrades to static imagery when WebGL is disabled.
 
-*(Note: Production CDN TTFB and public Lighthouse scores depend on Amplify Edge/CDN network latency and real Cloudinary photography sizes.)*
+*(Note: Production CDN TTFB and public Lighthouse scores depend on Vercel Edge/CDN network latency and real Cloudinary photography sizes.)*
 
 ## 3. 12,000-Contact Load Test Results (Measured Against PostgreSQL 16)
 Executed via `pnpm test:load` (`tests/load/run-12k-load.ts`) with mocked Meta Cloud API adapter and 2 concurrent workers (`batchSize: 250`, `concurrency: 15`):

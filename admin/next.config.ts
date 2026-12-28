@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pg", "cloudinary", "@prisma/client", "@prisma/adapter-pg"],
   transpilePackages: [
     "@repo/auth",
+    "@repo/campaign-worker",
     "@repo/config",
     "@repo/database",
     "@repo/integrations",

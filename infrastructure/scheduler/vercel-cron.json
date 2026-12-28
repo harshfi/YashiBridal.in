@@ -1,0 +1,7 @@
+{
+  "description": "Vercel Cron & external scheduler reference for Yashi Bridal campaign worker",
+  "endpoint": "/api/cron/campaign-worker",
+  "authHeader": "Authorization: Bearer ${CRON_SECRET}",
+  "hobbyFallbackSchedule": "0 9 * * *",
+  "proRecommendedSchedule": "* * * * *"
+}
