@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js / Turbo
+.next/
+out/
+dist/
+.turbo/
+build/
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Generated Prisma
+packages/database/src/generated/
+
+# Testing & Reports
+coverage/
+playwright-report/
+test-results/
+.lighthouseci/
+
+# OS & Logs
+.DS_Store
+*.log
+npm-debug.log*
+pnpm-debug.log*
