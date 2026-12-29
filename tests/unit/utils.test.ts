@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildCloudinaryShareJpgUrl,
   buildCloudinaryUrl,
   buildCloudinaryVideoPosterUrl,
   buildCloudinaryVideoUrl,
@@ -93,8 +94,8 @@ describe("@repo/utils: WhatsApp enquiry & wa.me links", () => {
     );
   });
 
-  it("clamps quantity >= 1, omits optional SKU/variant when empty, and embeds product photo when provided", () => {
-    const messageWithoutPhoto = buildProductEnquiryMessage({
+  it("clamps quantity >= 1, omits optional SKU/variant when empty, and emits single clean link with optional custom label", () => {
+    const defaultMsg = buildProductEnquiryMessage({
       intro: "Custom Atelier Greeting",
       productName: "Noor Gown",
       quantity: 0,
@@ -102,23 +103,22 @@ describe("@repo/utils: WhatsApp enquiry & wa.me links", () => {
       productUrl: "https://example.com/products/noor",
     });
 
-    expect(messageWithoutPhoto).toContain("Custom Atelier Greeting");
-    expect(messageWithoutPhoto).toContain("Quantity: 1");
-    expect(messageWithoutPhoto).toContain("Indicative Total: ₹92,000");
-    expect(messageWithoutPhoto).not.toContain("Product Code:");
-    expect(messageWithoutPhoto).not.toContain("Selected Option:");
-    expect(messageWithoutPhoto).not.toContain("Product Photo:");
+    expect(defaultMsg).toContain("Custom Atelier Greeting");
+    expect(defaultMsg).toContain("Quantity: 1");
+    expect(defaultMsg).toContain("Indicative Total: ₹92,000");
+    expect(defaultMsg).toContain("Product Link:\nhttps://example.com/products/noor");
+    expect(defaultMsg).not.toContain("Product Code:");
+    expect(defaultMsg).not.toContain("Selected Option:");
 
-    const messageWithPhoto = buildProductEnquiryMessage({
+    const photoMsg = buildProductEnquiryMessage({
       productName: "Noor Gown",
       quantity: 1,
       unitPricePaise: 9200000,
-      productUrl: "https://example.com/products/noor",
-      productImageUrl: "https://res.cloudinary.com/demo/image/upload/v1/noor.jpg",
+      productUrl: "https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,w_800,h_1000,c_fill,g_auto/v1/noor.jpg",
+      linkLabel: "Product Photo",
     });
-    expect(messageWithPhoto).toContain(
-      "Product Photo:\nhttps://res.cloudinary.com/demo/image/upload/v1/noor.jpg"
-    );
+    expect(photoMsg).toContain("Product Photo:\nhttps://res.cloudinary.com/demo/image/upload/f_jpg");
+    expect(photoMsg).not.toContain("Product Link:");
   });
 });
 
@@ -155,7 +155,7 @@ describe("@repo/utils: Cloudinary transforms & video detection", () => {
     );
   });
 
-  it("builds optimized Cloudinary video URLs and JPG poster frames for video assets", () => {
+  it("builds optimized Cloudinary video URLs, JPG poster frames, and explicit share JPG URLs", () => {
     expect(buildCloudinaryVideoUrl(sampleVideo)).toBe(
       "https://res.cloudinary.com/demo/video/upload/vc_auto,q_auto/v1700000000/bridal/walk.mp4"
     );
@@ -164,6 +164,9 @@ describe("@repo/utils: Cloudinary transforms & video detection", () => {
       "https://res.cloudinary.com/demo/video/upload/so_1,f_auto,q_auto,w_800,c_limit/v1700000000/bridal/walk.jpg"
     );
     expect(buildCloudinaryUrl(sampleVideo, 800)).toBe(poster);
+    expect(buildCloudinaryShareJpgUrl(buildCloudinaryUrl(sampleImg, 800, "4:5"), 800)).toBe(
+      "https://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,w_800,h_1000,c_fill,g_auto/v1700000000/bridal/lehenga.jpg"
+    );
   });
 });
 

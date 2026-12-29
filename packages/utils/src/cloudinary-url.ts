@@ -45,6 +45,31 @@ export function buildCloudinaryVideoPosterUrl(
   return `${prefix}/upload/so_1,f_auto,q_auto,w_${width},c_limit/${jpgSuffix}`;
 }
 
+/**
+ * Generates an explicit JPEG Cloudinary transformation URL (`f_jpg,q_auto,w_...,c_fill,g_auto`)
+ * for WhatsApp/OpenGraph link previews and direct image downloads/sharing.
+ */
+export function buildCloudinaryShareJpgUrl(
+  secureUrl: string,
+  width: StandardizedWidth = 800
+): string {
+  if (!secureUrl.includes("res.cloudinary.com") || !secureUrl.includes("/upload/")) {
+    return secureUrl;
+  }
+  const sourceUrl = isVideoMedia(secureUrl)
+    ? buildCloudinaryVideoPosterUrl(secureUrl, width)
+    : secureUrl;
+  const [prefix, suffix] = sourceUrl.split("/upload/");
+  if (!prefix || !suffix) return sourceUrl;
+
+  const height = Math.round(width * 1.25);
+  const cleanSuffix = suffix.replace(
+    /^(?:so_1,)?f_(?:auto|jpg),q_auto,w_\d+(?:,h_\d+,c_fill,g_auto|,c_limit)\//,
+    ""
+  );
+  return `${prefix}/upload/f_jpg,q_auto,w_${width},h_${height},c_fill,g_auto/${cleanSuffix}`;
+}
+
 export type CloudinaryAspectMode = "limit" | "4:5" | "1:1";
 
 /**

@@ -9,7 +9,7 @@ export interface ProductEnquiryPayload {
   quantity: number;
   unitPricePaise: number;
   productUrl: string;
-  productImageUrl?: string | null;
+  linkLabel?: string;
 }
 
 export function createWhatsAppLink(phoneNumber: string, message: string): string {
@@ -53,13 +53,8 @@ export function buildProductEnquiryMessage(input: ProductEnquiryPayload): string
   lines.push(`Unit Price: ${formatINR(input.unitPricePaise)}`);
   lines.push(`Indicative Total: ${formatINR(indicativeTotal)}`);
   lines.push("");
-  lines.push("Product Link:");
+  lines.push(`${input.linkLabel?.trim() || "Product Link"}:`);
   lines.push(input.productUrl);
-  if (input.productImageUrl?.trim()) {
-    lines.push("");
-    lines.push("Product Photo:");
-    lines.push(input.productImageUrl.trim());
-  }
   lines.push("");
   lines.push("Please confirm availability, final price and delivery details.");
 
