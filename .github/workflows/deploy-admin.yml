@@ -1,0 +1,84 @@
+name: Deploy Admin & Infra (AWS Amplify + Lambda)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "admin/**"
+      - "amplify.yml"
+      - "packages/**"
+      - "infrastructure/**"
+      - "pnpm-lock.yaml"
+      - "turbo.json"
+      - ".github/workflows/deploy-admin.yml"
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy-admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+        run: pnpm db:generate
+
+      - name: Lint, Typecheck & Auth/Worker Tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+        run: |
+          pnpm --filter @repo/admin lint
+          pnpm --filter @repo/admin typecheck
+          pnpm --filter @repo/campaign-worker lint
+          pnpm --filter @repo/campaign-worker typecheck
+          pnpm vitest run tests/unit/auth-config-integrations.test.ts tests/unit/campaign-worker.test.ts
+
+      - name: Verify independent Amplify admin build & Zero-Docker Lambda ZIP package
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+          BETTER_AUTH_SECRET: ci-only-better-auth-secret-32chars-minimum
+          BETTER_AUTH_URL: https://admin.example.com
+          NEXT_PUBLIC_APP_URL: https://admin.example.com
+        run: |
+          pnpm build:admin
+          pnpm --filter @repo/campaign-worker build:lambda
+          ls -lh packages/campaign-worker/dist/lambda.zip
+
+      - name: Run controlled Prisma migrations (when enabled)
+        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' }}
+        env:
+          DIRECT_DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
+        run: |
+          if [ -n "$DIRECT_DATABASE_URL" ]; then
+            pnpm db:migrate:deploy
+          else
+            echo "NEON_DIRECT_DATABASE_URL secret not set; skipping migration."
+          fi
+
+      - name: Trigger AWS Amplify Admin Webhook (when enabled)
+        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' }}
+        env:
+          AMPLIFY_ADMIN_DEPLOY_WEBHOOK: ${{ secrets.AMPLIFY_ADMIN_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$AMPLIFY_ADMIN_DEPLOY_WEBHOOK" ]; then
+            curl -fsS -X POST "$AMPLIFY_ADMIN_DEPLOY_WEBHOOK"
+          else
+            echo "AMPLIFY_ADMIN_DEPLOY_WEBHOOK secret not set; skipping trigger."
+          fi

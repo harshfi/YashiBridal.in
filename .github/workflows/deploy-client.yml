@@ -1,0 +1,69 @@
+name: Deploy Client (AWS Amplify)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - "amplify.yml"
+      - "packages/config/**"
+      - "packages/database/**"
+      - "packages/services/**"
+      - "packages/types/**"
+      - "packages/utils/**"
+      - "packages/validators/**"
+      - "pnpm-lock.yaml"
+      - "turbo.json"
+      - ".github/workflows/deploy-client.yml"
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+        run: pnpm db:generate
+
+      - name: Lint, Typecheck & Client Unit Tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+        run: |
+          pnpm --filter @repo/client lint
+          pnpm --filter @repo/client typecheck
+          pnpm vitest run tests/unit/client-components.test.tsx tests/unit/api-routes.test.ts
+
+      - name: Verify independent Amplify client production build
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+          NEXT_PUBLIC_APP_URL: https://www.example.com
+        run: pnpm build:client
+
+      - name: Trigger AWS Amplify Client Webhook (when enabled)
+        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' }}
+        env:
+          AMPLIFY_CLIENT_DEPLOY_WEBHOOK: ${{ secrets.AMPLIFY_CLIENT_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$AMPLIFY_CLIENT_DEPLOY_WEBHOOK" ]; then
+            curl -fsS -X POST "$AMPLIFY_CLIENT_DEPLOY_WEBHOOK"
+          else
+            echo "AMPLIFY_CLIENT_DEPLOY_WEBHOOK secret not set; skipping trigger."
+          fi

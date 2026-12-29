@@ -1,5 +1,6 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { launchCampaign } from "@repo/services";
+import { invokeLambdaAsync } from "@repo/integrations";
 import { runWorkerCycle } from "@repo/campaign-worker";
 import { launchCampaignSchema } from "@repo/validators";
 import { withAdminApiAuth } from "@/lib/admin-auth";
@@ -19,17 +20,24 @@ export async function POST(
     );
 
     if (!body.dryRun && campaign.status === "RUNNING") {
-      after(async () => {
-        try {
-          await runWorkerCycle({
-            batchSize: Number(process.env.CAMPAIGN_BATCH_SIZE || 100),
-            concurrency: Number(process.env.CAMPAIGN_CONCURRENCY || 5),
-            maxBatchesPerInvocation: 5,
-          });
-        } catch {
-          // Remaining batches are safely claimed by scheduled / cron worker passes.
-        }
-      });
+      const lambdaName = process.env.CAMPAIGN_WORKER_LAMBDA_NAME?.trim();
+      if (lambdaName) {
+        await invokeLambdaAsync({
+          functionName: lambdaName,
+          payload: {
+            source: "admin-launch",
+            campaignId: id,
+            chainDepth: 0,
+          },
+        });
+      } else if (process.env.NODE_ENV !== "production") {
+        // Local development fallback when running without deployed AWS Lambda
+        void runWorkerCycle({
+          batchSize: Number(process.env.CAMPAIGN_BATCH_SIZE || 100),
+          concurrency: Number(process.env.CAMPAIGN_CONCURRENCY || 5),
+          maxBatchesPerInvocation: 5,
+        }).catch(() => undefined);
+      }
     }
 
     return NextResponse.json({ item: campaign });

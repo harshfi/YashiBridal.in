@@ -225,5 +225,8 @@ describe("@repo/integrations/cloudinary & revalidation", () => {
     expect(res).toEqual({ ok: true, status: 200 });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(fetchSpy.mock.calls[0]![0]).toBe("https://www.example.com/api/revalidate");
+    const sentHeaders = (fetchSpy.mock.calls[0]![1] as RequestInit).headers as Record<string, string>;
+    expect(sentHeaders["x-revalidation-timestamp"]).toMatch(/^\d+$/);
+    expect(sentHeaders["x-revalidation-signature"]).toMatch(/^sha256=[a-f0-9]{64}$/);
   });
 });

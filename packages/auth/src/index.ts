@@ -4,16 +4,43 @@ import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@repo/database";
 import type { AdminRole } from "@repo/types";
 
+const isProduction = process.env.NODE_ENV === "production";
+
+function resolveTrustedOrigins(): string[] {
+  const candidates = [
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",") ?? []),
+  ];
+  return Array.from(
+    new Set(
+      candidates
+        .map((v) => v?.trim().replace(/\/$/, ""))
+        .filter((v): v is string => Boolean(v))
+    )
+  );
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
   secret:
     process.env.BETTER_AUTH_SECRET ||
-    (process.env.NODE_ENV !== "production"
+    (!isProduction
       ? "dev-only-better-auth-secret-change-in-production-32chars"
       : undefined),
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3001",
+  trustedOrigins: resolveTrustedOrigins(),
+  advanced: {
+    useSecureCookies: isProduction,
+    defaultCookieAttributes: {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: isProduction,
+    },
+  },
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,

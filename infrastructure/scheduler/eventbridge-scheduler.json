@@ -1,0 +1,9 @@
+{
+  "description": "Amazon EventBridge Scheduler reference for zero-Docker AWS Lambda WhatsApp campaign worker",
+  "scheduleExpression": "rate(5 minutes)",
+  "scheduleExpressionTimezone": "UTC",
+  "displayTimezone": "Asia/Kolkata",
+  "idlePolicy": "Keep schedule DISABLED when no campaigns are scheduled or running so Neon PostgreSQL can scale to zero cleanly.",
+  "oneTimeLaunchCommand": "aws scheduler create-schedule --name yashi-campaign-<id> --schedule-expression \"at(YYYY-MM-DDTHH:MM:SS)\" --schedule-expression-timezone \"UTC\" --flexible-time-window '{\"Mode\":\"OFF\"}' --target '{\"Arn\":\"<LAMBDA_ARN>\",\"RoleArn\":\"<ROLE_ARN>\",\"Input\":\"{\\\"source\\\":\\\"eventbridge-one-shot\\\",\\\"campaignId\\\":\\\"<id>\\\"}\"}'",
+  "target": "CampaignWorkerFunction (Node.js 22 ARM64 ZIP)"
+}

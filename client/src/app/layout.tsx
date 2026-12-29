@@ -41,6 +41,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(appUrl),
+    alternates: {
+      canonical: "./",
+    },
     title: {
       default: `${brandName} — ${tagline}`,
       template: `%s | ${brandName}`,
