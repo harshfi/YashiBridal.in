@@ -61,12 +61,24 @@ jobs:
           ls -lh packages/campaign-worker/dist/lambda.zip
 
       - name: Run controlled Prisma migrations (when enabled)
-        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' && secrets.NEON_DIRECT_DATABASE_URL != '' }}
+        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' }}
         env:
           DIRECT_DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
-        run: pnpm db:migrate:deploy
+        run: |
+          if [ -n "$DIRECT_DATABASE_URL" ]; then
+            pnpm db:migrate:deploy
+          else
+            echo "NEON_DIRECT_DATABASE_URL secret not set; skipping migration."
+          fi
 
       - name: Trigger AWS Amplify Admin Webhook (when enabled)
-        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' && secrets.AMPLIFY_ADMIN_DEPLOY_WEBHOOK != '' }}
-        run: curl -fsS -X POST "${{ secrets.AMPLIFY_ADMIN_DEPLOY_WEBHOOK }}"
+        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' }}
+        env:
+          AMPLIFY_ADMIN_DEPLOY_WEBHOOK: ${{ secrets.AMPLIFY_ADMIN_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$AMPLIFY_ADMIN_DEPLOY_WEBHOOK" ]; then
+            curl -fsS -X POST "$AMPLIFY_ADMIN_DEPLOY_WEBHOOK"
+          else
+            echo "AMPLIFY_ADMIN_DEPLOY_WEBHOOK secret not set; skipping trigger."
+          fi

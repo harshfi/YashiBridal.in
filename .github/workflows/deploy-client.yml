@@ -58,5 +58,12 @@ jobs:
         run: pnpm build:client
 
       - name: Trigger AWS Amplify Client Webhook (when enabled)
-        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' && secrets.AMPLIFY_CLIENT_DEPLOY_WEBHOOK != '' }}
-        run: curl -fsS -X POST "${{ secrets.AMPLIFY_CLIENT_DEPLOY_WEBHOOK }}"
+        if: ${{ vars.ENABLE_AWS_DEPLOY == 'true' }}
+        env:
+          AMPLIFY_CLIENT_DEPLOY_WEBHOOK: ${{ secrets.AMPLIFY_CLIENT_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$AMPLIFY_CLIENT_DEPLOY_WEBHOOK" ]; then
+            curl -fsS -X POST "$AMPLIFY_CLIENT_DEPLOY_WEBHOOK"
+          else
+            echo "AMPLIFY_CLIENT_DEPLOY_WEBHOOK secret not set; skipping trigger."
+          fi
