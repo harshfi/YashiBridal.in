@@ -48,6 +48,41 @@ describe("Next.js API Route Handlers (client & admin)", () => {
     expect(await okRes.json()).toMatchObject({ revalidated: true });
     expect(revalidateTagMock).toHaveBeenCalledWith("storefront:products", "max");
     expect(revalidatePathMock).toHaveBeenCalledWith("/products");
+
+    // Accepts valid HMAC-SHA256 timestamped signature and rejects expired replay timestamp
+    const signedBody = JSON.stringify({ tags: ["storefront:settings"], paths: ["/"], reason: "hmac" });
+    const ts = Date.now().toString();
+    const sig = `sha256=${crypto
+      .createHmac("sha256", "super-secret-revalidation-key")
+      .update(`${ts}.${signedBody}`)
+      .digest("hex")}`;
+
+    const hmacOkReq = new NextRequest("http://localhost:3000/api/revalidate", {
+      method: "POST",
+      headers: {
+        "x-revalidation-timestamp": ts,
+        "x-revalidation-signature": sig,
+        "content-type": "application/json",
+      },
+      body: signedBody,
+    });
+    expect((await POST(hmacOkReq)).status).toBe(200);
+
+    const staleTs = String(Date.now() - 10 * 60 * 1000);
+    const staleSig = `sha256=${crypto
+      .createHmac("sha256", "super-secret-revalidation-key")
+      .update(`${staleTs}.${signedBody}`)
+      .digest("hex")}`;
+    const staleReq = new NextRequest("http://localhost:3000/api/revalidate", {
+      method: "POST",
+      headers: {
+        "x-revalidation-timestamp": staleTs,
+        "x-revalidation-signature": staleSig,
+        "content-type": "application/json",
+      },
+      body: signedBody,
+    });
+    expect((await POST(staleReq)).status).toBe(401);
   });
 
   it("client GET /api/search returns autocomplete payload with CDN cache header", async () => {

@@ -14,15 +14,20 @@ export function createPrismaClient(connectionString?: string): PrismaClient {
   }
 
   // Always reuse a single pg.Pool per process (in both development and production)
-  // so SSR/RSC requests and serverless invocations do not leak pools and hit max_connections.
+  // so serverless functions on Vercel/Amplify/Lambda stay within Neon connection limits
+  // and allow idle connections to exit so Neon computes can scale to zero.
   const shouldCacheGlobal = !connectionString;
+  const maxConnections = Number(
+    process.env.DB_POOL_MAX || (process.env.NODE_ENV === "production" ? 3 : 10)
+  );
   const pool =
     (shouldCacheGlobal ? globalForPrisma.pgPool : undefined) ??
     new pg.Pool({
       connectionString: url,
-      max: process.env.NODE_ENV === "production" ? 5 : 10,
-      idleTimeoutMillis: 30_000,
+      max: Number.isFinite(maxConnections) && maxConnections > 0 ? maxConnections : 3,
+      idleTimeoutMillis: 15_000,
       connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
     });
 
   if (shouldCacheGlobal) {

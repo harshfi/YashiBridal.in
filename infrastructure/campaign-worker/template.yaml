@@ -1,0 +1,121 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Yashi Bridal WhatsApp Campaign Worker (Zero-Docker Node.js 22 ARM64 ZIP Lambda +
+  Amazon EventBridge Scheduler connected to shared Neon PostgreSQL).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: production
+    AllowedValues: [staging, production]
+  DatabaseUrl:
+    Type: String
+    NoEcho: true
+    Description: Pooled Neon PostgreSQL connection string (?sslmode=require)
+  WhatsAppAccessToken:
+    Type: String
+    NoEcho: true
+  WhatsAppPhoneNumberId:
+    Type: String
+  WhatsAppBusinessAccountId:
+    Type: String
+  WhatsAppGraphApiVersion:
+    Type: String
+    Default: v24.0
+  WhatsAppSendMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, mock]
+  SchedulerState:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: Keep DISABLED when idle so Neon computes scale to zero cleanly.
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures:
+      - arm64
+    MemorySize: 256
+    Timeout: 300
+
+Resources:
+  CampaignWorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/yashibridal-campaign-worker-${EnvironmentName}"
+      RetentionInDays: 7
+
+  CampaignWorkerFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: CampaignWorkerLogGroup
+    Properties:
+      FunctionName: !Sub "yashibridal-campaign-worker-${EnvironmentName}"
+      CodeUri: ../../packages/campaign-worker/dist/lambda.zip
+      Handler: index.handler
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          NODE_ENV: production
+          DB_POOL_MAX: "2"
+          DATABASE_URL: !Ref DatabaseUrl
+          WHATSAPP_ACCESS_TOKEN: !Ref WhatsAppAccessToken
+          WHATSAPP_PHONE_NUMBER_ID: !Ref WhatsAppPhoneNumberId
+          WHATSAPP_BUSINESS_ACCOUNT_ID: !Ref WhatsAppBusinessAccountId
+          WHATSAPP_GRAPH_API_VERSION: !Ref WhatsAppGraphApiVersion
+          WHATSAPP_SEND_MODE: !Ref WhatsAppSendMode
+          CAMPAIGN_BATCH_SIZE: "100"
+          CAMPAIGN_CONCURRENCY: "5"
+          CAMPAIGN_LAMBDA_MAX_BATCHES: "15"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:yashibridal-campaign-worker-${EnvironmentName}"
+
+  CampaignSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeCampaignWorkerOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt CampaignWorkerFunction.Arn
+
+  CampaignSchedulerSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub "yashibridal-campaign-schedule-${EnvironmentName}"
+      Description: Bounded EventBridge schedule for WhatsApp campaign processing & lease recovery.
+      State: !Ref SchedulerState
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      ScheduleExpression: "rate(5 minutes)"
+      ScheduleExpressionTimezone: "UTC"
+      Target:
+        Arn: !GetAtt CampaignWorkerFunction.Arn
+        RoleArn: !GetAtt CampaignSchedulerRole.Arn
+        Input: '{"source":"eventbridge-scheduler","maxBatchesPerInvocation":15}'
+        RetryPolicy:
+          MaximumRetryAttempts: 2
+
+Outputs:
+  CampaignWorkerFunctionArn:
+    Description: ARN of the zero-Docker Node.js ARM64 Campaign Worker Lambda
+    Value: !GetAtt CampaignWorkerFunction.Arn
+  CampaignSchedulerRoleArn:
+    Description: Least-privilege IAM Role ARN used by EventBridge Scheduler
+    Value: !GetAtt CampaignSchedulerRole.Arn

@@ -1,26 +1,37 @@
-# Security Architecture
+# Security Architecture (Dual AWS Amplify + Neon + Lambda)
 
-## 1. Application & Credential Isolation
-- `client/` and `admin/` are deployed independently. `client/` never receives `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `CLOUDINARY_API_SECRET`, or `BETTER_AUTH_SECRET`, and exposes zero contact/campaign endpoints.
-- Server-only packages (`@repo/database`, `@repo/services`, `pg`, `cloudinary`) are isolated via `serverExternalPackages` and never imported by Client Components.
-- `WHATSAPP_SEND_MODE=mock` throws an explicit startup/runtime error if `NODE_ENV=production` so live deployments never silently fall back to mock sending.
+## 1. Strict Application & Credential Isolation
+- **`client/` and `admin/` run as completely isolated AWS Amplify applications.**
+  - `amplify.yml` generates independent `.env.production` bundles per `appRoot`: `client/` NEVER receives `BETTER_AUTH_SECRET`, `CLOUDINARY_API_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `CRON_SECRET`, or AWS Lambda credentials.
+  - Client exposes zero admin endpoints, contact records, or campaign tables.
+- Server-only libraries (`pg`, `cloudinary`, `@prisma/client`, `@prisma/adapter-pg`, `@repo/database`, `@repo/services`) are confined via `serverExternalPackages` and never enter client browser chunks.
+- `WHATSAPP_SEND_MODE=mock` throws a hard startup/runtime error whenever `NODE_ENV=production`.
 
 ## 2. Administrator Authentication & RBAC
-- Powered by Better Auth + PostgreSQL (`packages/auth`) with `disableSignUp: true` (no public admin registration).
-- First and additional administrators are provisioned strictly via `pnpm admin:create`.
-- HTTP-only cookies, CSRF protection, minimum 12-character passwords, and rate-limited login (`15 requests / 60s`).
-- Server-side authorization (`requireDashboardUser`, `withAdminApiAuth`) verifies both authentication and role (`SUPER_ADMIN`, `CATALOG_MANAGER`, `CAMPAIGN_MANAGER`, `ANALYST`) on every page, Server Action, and API route.
+- Powered by Better Auth + PostgreSQL (`packages/auth`) exclusively on `admin/`:
+  - Public signup disabled (`disableSignUp: true`); admins provisioned solely via `pnpm admin:create`.
+  - Production cookies enforce `HttpOnly`, `SameSite=Lax`, and `Secure` (`HTTPS` only).
+  - Explicit `trustedOrigins` enforced across `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, and `BETTER_AUTH_TRUSTED_ORIGINS`.
+  - Built-in login rate limiting (`15 req / 60s`) + minimum 12-character passwords + server-side RBAC (`SUPER_ADMIN`, `CATALOG_MANAGER`, `CAMPAIGN_MANAGER`, `ANALYST`) verified on every Server Component, Action, and Route Handler.
 
-## 3. Webhook & Cache Invalidation Security
-- `POST /api/webhooks/whatsapp` reads the raw request body (`req.text()`) and validates `X-Hub-Signature-256` against `WHATSAPP_APP_SECRET` using `crypto.timingSafeEqual`.
-- `POST /api/revalidate` validates `x-revalidation-secret` using `crypto.timingSafeEqual`.
+## 3. Signed Cross-Platform Cache Invalidation & Webhooks
+- **Admin Amplify -> Client Amplify Revalidation (`POST /api/revalidate`):**
+  - Requests include `x-revalidation-timestamp` (checked against a strict **5-minute anti-replay window**) and `x-revalidation-signature` (`sha256=HMAC-SHA256(REVALIDATION_SECRET, "${ts}.${rawBody}")`), validated via `crypto.timingSafeEqual`.
+- **Meta WhatsApp Webhooks (`POST /api/webhooks/whatsapp`):**
+  - Reads raw body (`req.text()`) and validates `X-Hub-Signature-256` against `WHATSAPP_APP_SECRET` using `crypto.timingSafeEqual`, recording deterministic deduplication keys cleanly before ignoring duplicates.
 
-## 4. Input & File Safety
-- All API payloads are validated with Zod (`@repo/validators`).
-- CSV/XLSX imports enforce a 15 MB size limit, 25,000-row ceiling, and sanitize dangerous formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) on both import and export (`sanitizeCsvCell`).
-- Appearance settings validate hex color codes and structured JSON only (no raw HTML/JS injection).
-- Both applications ship strict `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, and Content Security Policy headers; `admin/` sets `X-Robots-Tag: noindex, nofollow, noarchive`.
+## 4. Database & Cloud IAM Least Privilege
+- Maintain dedicated least-privilege Neon PostgreSQL roles in production:
+  - `client_ro_analytics`: `SELECT` on catalogue/appearance tables + `INSERT` on `AnalyticsEvent` / `Contact` subscription; zero `DELETE` or campaign/admin user access.
+  - `admin_rw`: full scoped access for `admin/` SSR operations (no schema DDL).
+  - `worker_rw`: scoped exclusively to campaign queues, recipient consent verification, message attempts, and campaign counters.
+  - Migrations run only via controlled `DIRECT_DATABASE_URL` CI/CLI runs.
+- **AWS IAM Least Privilege:**
+  - `CampaignSchedulerRole` grants strictly `lambda:InvokeFunction` solely for `CampaignWorkerFunction.Arn`.
+  - Amplify Admin IAM launch credentials (when enabled) restrict strictly to `lambda:InvokeFunction` on that single campaign worker ARN.
 
-## 5. Security Audit Verification
-- Verified `client/.next/static` contains zero server secrets and `admin/.next/static` contains zero Three.js/R3F bundles.
-- Production dependency audit (`pnpm audit --audit-level=high`) is wired into GitHub Actions CI.
+## 5. Headers, CSP & Input Hardening
+- Both apps enforce `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and strict CSP (`img-src 'self' https://res.cloudinary.com data: blob:`, `frame-ancestors 'none'`).
+- Admin adds `X-Robots-Tag: noindex, nofollow, noarchive` on all routes.
+- Zod validation across all endpoints; 15 MB / 25k-row limits and formula-injection sanitization (`=`, `+`, `-`, `@`, `\t`, `\r`) on all CSV/XLSX imports & exports.
+- Verified zero secret strings in `client/.next/static` and zero Three.js/R3F bundles in `admin/.next/static`.
