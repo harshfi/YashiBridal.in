@@ -8,6 +8,7 @@ import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
 import { SubscribeForm } from "@/components/whatsapp/SubscribeForm";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { CategoryNavCarousel } from "@/components/categories/CategoryNavCarousel";
 import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 import RootTemplate from "@/app/template";
@@ -448,6 +449,43 @@ describe("Client UI Components: HeroSection, EditorialCarousel & SubscribeForm",
     );
     expect(screen.getByText("Only One Slide")).toBeInTheDocument();
     expect(edContainer.querySelectorAll("[data-yb-carousel-clone='true']").length).toBe(0);
+  });
+
+  it("CategoryNavCarousel renders crawlable category links, All Pieces link, and highlights active category", () => {
+    render(
+      <CategoryNavCarousel
+        activeSlug="banarasi-sarees"
+        categories={[
+          {
+            id: "c1",
+            name: "Bridal Lehengas",
+            slug: "bridal-lehengas",
+            imageUrl: "https://res.cloudinary.com/demo/image/upload/v1/lehenga.jpg",
+          },
+          {
+            id: "c2",
+            name: "Banarasi Sarees",
+            slug: "banarasi-sarees",
+            imageUrl: "https://res.cloudinary.com/demo/image/upload/v1/saree.jpg",
+          },
+        ]}
+      />
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Category switcher" });
+    expect(nav).toBeInTheDocument();
+
+    const allPieces = screen.getByRole("link", { name: "All Pieces" });
+    expect(allPieces).toHaveAttribute("href", "/products");
+
+    const activeCat = screen.getByRole("link", { name: /Banarasi Sarees/i });
+    expect(activeCat).toHaveAttribute("href", "/categories/banarasi-sarees");
+    expect(activeCat).toHaveAttribute("aria-current", "page");
+    expect(activeCat).toHaveAttribute("data-active-category", "true");
+
+    const inactiveCat = screen.getByRole("link", { name: /Bridal Lehengas/i });
+    expect(inactiveCat).toHaveAttribute("href", "/categories/bridal-lehengas");
+    expect(inactiveCat).not.toHaveAttribute("aria-current");
   });
 
   it("SubscribeForm starts unchecked and submits explicit consent payload cleanly", async () => {

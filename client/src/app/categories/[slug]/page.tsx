@@ -9,6 +9,7 @@ import {
   listPublicProducts,
 } from "@/lib/storefront";
 import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
+import { CategoryNavCarousel } from "@/components/categories/CategoryNavCarousel";
 import { CatalogueGridSkeleton } from "@/components/ui/StorefrontSkeletons";
 
 export const dynamic = "force-dynamic";
@@ -54,12 +55,14 @@ export default async function CategoryPage({
 
   return (
     <div>
-      <section className="bg-[#F3EFE9] border-b border-[#E7E1D8] py-10 sm:py-14">
+      <CategoryNavCarousel categories={categories} activeSlug={slug} />
+
+      <section className="bg-[#F3EFE9] border-b border-[#E7E1D8] py-8 sm:py-10">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
-          <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
+          <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-1.5">
             Category
           </p>
-          <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1C1917]">
+          <h1 className="font-editorial text-3xl sm:text-5xl font-medium text-[#1C1917]">
             {category.name}
           </h1>
           {category.description ? (
