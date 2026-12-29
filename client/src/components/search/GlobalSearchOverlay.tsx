@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -198,13 +199,13 @@ export function GlobalSearchOverlay({ open, onClose }: GlobalSearchOverlayProps)
     }
   };
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const trimmedTerm = searchTerm.trim();
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs animate-media-reveal"
+      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Global bridal product discovery search"
@@ -521,6 +522,8 @@ export function GlobalSearchOverlay({ open, onClose }: GlobalSearchOverlayProps)
                           <img
                             src={buildCloudinaryUrl(item.imageUrl, 400)}
                             alt={item.name}
+                            loading="eager"
+                            decoding="async"
                             className="w-14 h-16 object-cover bg-[#F3EFE9] shrink-0"
                           />
                           <div className="min-w-0 flex-1">
@@ -588,6 +591,7 @@ export function GlobalSearchOverlay({ open, onClose }: GlobalSearchOverlayProps)
           ) : null}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
