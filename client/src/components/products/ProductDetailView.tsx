@@ -12,7 +12,7 @@ import {
 } from "@repo/utils";
 import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
 import { Product3DShowcase } from "@/components/three/Product3DShowcase";
-import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
+import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 import { ProductCard, type ProductCardData } from "./ProductCard";
 import { trackAnalyticsClient } from "@/lib/analytics-client";
 
@@ -575,15 +575,17 @@ export function ProductDetailView({
           <h2 className="font-editorial text-3xl text-[#1C1917] mb-6">
             Complementary Pieces
           </h2>
-          <EditorialCarousel
+          <InfiniteCarousel
             label="Complementary Pieces"
-            autoPlayMs={4500}
-            itemClassName="w-[82%] sm:w-[46%] lg:w-[27.5%] shrink-0 snap-start"
+            mode="snap"
+            direction="left"
+            autoPlayMs={4200}
+            itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[26.5cqw] shrink-0"
           >
             {related.map((item) => (
               <ProductCard key={item.id} product={item} eager />
             ))}
-          </EditorialCarousel>
+          </InfiniteCarousel>
         </section>
       ) : null}
 

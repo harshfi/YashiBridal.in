@@ -16,7 +16,7 @@ import {
   getCachedStoreSettings,
 } from "@/lib/storefront";
 import { HeroSection, type HeroSlide } from "@/components/home/HeroSection";
-import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
+import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 import { ProductCard } from "@/components/products/ProductCard";
 import { Product3DShowcase } from "@/components/three/Product3DShowcase";
 import { RevealSection } from "@/components/animations/RevealSection";
@@ -125,10 +125,12 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              <EditorialCarousel
+              <InfiniteCarousel
                 label="Featured Collections"
-                autoPlayMs={4000}
-                itemClassName="w-[82%] sm:w-[46%] lg:w-[31%] shrink-0 snap-start"
+                mode="marquee"
+                direction="left"
+                speedPxPerSec={32}
+                itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[30cqw] shrink-0"
               >
                 {collections.map((col) => (
                   <Link
@@ -156,7 +158,7 @@ export default async function HomePage() {
                     </div>
                   </Link>
                 ))}
-              </EditorialCarousel>
+              </InfiniteCarousel>
             </RevealSection>
           </section>
         );
@@ -187,10 +189,12 @@ export default async function HomePage() {
                   </Link>
                 </div>
 
-                <EditorialCarousel
+                <InfiniteCarousel
                   label="Shop by Category"
-                  autoPlayMs={4200}
-                  itemClassName="w-[72%] sm:w-[42%] md:w-[30%] lg:w-[27.5%] shrink-0 snap-start"
+                  mode="marquee"
+                  direction="right"
+                  speedPxPerSec={28}
+                  itemClassName="w-[72cqw] sm:w-[41cqw] md:w-[29.5cqw] lg:w-[23.5cqw] shrink-0"
                 >
                   {categories.map((cat) => (
                     <Link
@@ -218,7 +222,7 @@ export default async function HomePage() {
                       </div>
                     </Link>
                   ))}
-                </EditorialCarousel>
+                </InfiniteCarousel>
               </RevealSection>
             </div>
           </section>
@@ -260,15 +264,17 @@ export default async function HomePage() {
                   </Link>
                 </div>
 
-                <EditorialCarousel
+                <InfiniteCarousel
                   label="Featured Products"
-                  autoPlayMs={3500}
-                  itemClassName="w-[82%] sm:w-[46%] lg:w-[30.5%] shrink-0 snap-start"
+                  mode="snap"
+                  direction="left"
+                  autoPlayMs={3600}
+                  itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[29.5cqw] shrink-0"
                 >
                   {featuredProducts.map((p) => (
                     <ProductCard key={p.id} product={p} eager />
                   ))}
-                </EditorialCarousel>
+                </InfiniteCarousel>
               </RevealSection>
             </div>
           </section>
@@ -348,15 +354,17 @@ export default async function HomePage() {
                   Browse Latest <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-              <EditorialCarousel
+              <InfiniteCarousel
                 label="New Arrivals"
-                autoPlayMs={4500}
-                itemClassName="w-[82%] sm:w-[46%] lg:w-[30.5%] shrink-0 snap-start"
+                mode="snap"
+                direction="right"
+                autoPlayMs={4100}
+                itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[29.5cqw] shrink-0"
               >
                 {newestProducts.map((p) => (
                   <ProductCard key={p.id} product={p} eager />
                 ))}
-              </EditorialCarousel>
+              </InfiniteCarousel>
             </RevealSection>
           </section>
         );
@@ -389,6 +397,41 @@ export default async function HomePage() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+            {categories.length + collections.length >= 2 ? (
+              <div className="bg-[#2C1810] text-[#FAF8F5] border-x border-b border-[#E7E1D8] py-3.5">
+                <InfiniteCarousel
+                  label="Atelier Highlights Ribbon"
+                  mode="marquee"
+                  direction="left"
+                  speedPxPerSec={26}
+                  showArrows={false}
+                  gapClassName="gap-8 pr-8"
+                  itemClassName="w-auto shrink-0"
+                >
+                  {[
+                    ...collections.map((c) => ({
+                      key: `col-${c.id}`,
+                      label: c.name,
+                      href: `/collections/${c.slug}`,
+                    })),
+                    ...categories.map((c) => ({
+                      key: `cat-${c.id}`,
+                      label: c.name,
+                      href: `/categories/${c.slug}`,
+                    })),
+                  ].map((item) => (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      className="inline-flex items-center gap-8 text-xs uppercase tracking-[0.22em] text-[#E5C89B] hover:text-white transition-colors whitespace-nowrap"
+                    >
+                      <span>{item.label}</span>
+                      <span className="h-1.5 w-1.5 rotate-45 bg-[#A67C52]" aria-hidden="true" />
+                    </Link>
+                  ))}
+                </InfiniteCarousel>
+              </div>
+            ) : null}
           </section>
         );
 

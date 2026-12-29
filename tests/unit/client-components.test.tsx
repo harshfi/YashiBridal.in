@@ -9,6 +9,7 @@ import { SubscribeForm } from "@/components/whatsapp/SubscribeForm";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
+import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 import RootTemplate from "@/app/template";
 import { HomepageEntrance } from "@/components/home/HomepageEntrance";
 import {
@@ -405,32 +406,48 @@ describe("Client UI Components: HeroSection, EditorialCarousel & SubscribeForm",
     expect(screen.getByText("Royal Zardozi 2026")).toBeInTheDocument();
   });
 
-  it("EditorialCarousel hides controls when not scrollable and reveals pause toggle when scrollable", () => {
+  it("InfiniteCarousel supports marquee/snap infinite loops without length dots, hides clones from a11y/tab, and toggles pause", () => {
     const { container } = render(
-      <EditorialCarousel label="Test Carousel">
-        <div>Slide One</div>
-        <div>Slide Two</div>
-      </EditorialCarousel>
+      <InfiniteCarousel label="Test Carousel" mode="marquee" direction="right">
+        <a href="/a">Slide One</a>
+        <a href="/b">Slide Two</a>
+      </InfiniteCarousel>
     );
 
-    expect(screen.getByText("Slide One")).toBeInTheDocument();
-    expect(screen.getByText("Slide Two")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Pause Test Carousel auto-play/i })
-    ).not.toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Test Carousel" });
+    expect(region).toHaveAttribute("data-carousel-mode", "marquee");
+    expect(region).toHaveAttribute("data-carousel-direction", "right");
 
-    const track = container.querySelector(".snap-x") as HTMLElement;
-    Object.defineProperties(track, {
-      scrollWidth: { configurable: true, value: 1200 },
-      clientWidth: { configurable: true, value: 400 },
+    // Primary links are accessible once; duplicated loop clones are aria-hidden & non-tabbable
+    expect(screen.getAllByRole("link", { name: "Slide One" })).toHaveLength(1);
+    const clones = container.querySelectorAll("[data-yb-carousel-clone='true']");
+    expect(clones.length).toBeGreaterThanOrEqual(2);
+    clones.forEach((clone) => {
+      expect(clone).toHaveAttribute("aria-hidden", "true");
+      clone.querySelectorAll("a").forEach((a) => expect(a).toHaveAttribute("tabindex", "-1"));
     });
-    fireEvent(window, new Event("resize"));
 
+    // Zero carousel pagination/length notification dots
+    expect(container.querySelectorAll("button[aria-label*='Go to']").length).toBe(0);
+
+    // Accessible pause/resume & infinite prev/next controls
     const pauseBtn = screen.getByRole("button", { name: /Pause Test Carousel auto-play/i });
     fireEvent.click(pauseBtn);
     expect(
       screen.getByRole("button", { name: /Resume Test Carousel auto-play/i })
     ).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Previous Test Carousel" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next Test Carousel" })).toBeInTheDocument();
+
+    // Backward-compatible EditorialCarousel still renders cleanly
+    const { container: edContainer } = render(
+      <EditorialCarousel label="Legacy Alias">
+        <div>Only One Slide</div>
+      </EditorialCarousel>
+    );
+    expect(screen.getByText("Only One Slide")).toBeInTheDocument();
+    expect(edContainer.querySelectorAll("[data-yb-carousel-clone='true']").length).toBe(0);
   });
 
   it("SubscribeForm starts unchecked and submits explicit consent payload cleanly", async () => {
