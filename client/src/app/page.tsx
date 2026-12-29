@@ -40,11 +40,45 @@ export default async function HomePage() {
     getCachedNewestProducts(),
   ]);
 
-  const orderedSections = sections.filter((s) => s.isVisible);
+  const sectionMap = new Map(sections.map((s) => [s.sectionType, s]));
+  const isSectionVisible = (type: (typeof sections)[number]["sectionType"]) =>
+    sectionMap.get(type)?.isVisible !== false;
+
   const featuredProducts = featuredResult.items;
   const newestProducts = newestResult.items;
+
+  // Non-overlapping editorial splits across Section 3 (Static Grid), Section 4 (Editorial Split),
+  // Section 5 (New Arrivals Static Grid), and Section 8 (Curated Carousel)
+  const featuredGridItems = featuredProducts.slice(0, 4);
+  const featuredGridIds = new Set(featuredGridItems.map((p) => p.id));
+
+  const newArrivalsGridItems = newestProducts
+    .filter((p) => !featuredGridIds.has(p.id))
+    .slice(0, 8);
+  const newArrivalIds = new Set(newArrivalsGridItems.map((p) => p.id));
+
+  const curatedCarouselPool = featuredProducts
+    .filter((p) => !featuredGridIds.has(p.id))
+    .concat(newestProducts.filter((p) => !featuredGridIds.has(p.id) && !newArrivalIds.has(p.id)))
+    .slice(0, 10);
+
   const spotlightProduct =
     featuredProducts.find((p) => p.model3d) ?? featuredProducts[0] ?? newestProducts[0];
+  const primaryCollection = collections[0];
+  const primarySpotlightUrl =
+    spotlightProduct?.images.find((img) => !isVideoMedia(img.secureUrl, img.format))
+      ?.secureUrl ??
+    spotlightProduct?.images[0]?.secureUrl ??
+    "/images/hero-bridal-atelier.svg";
+  const secondarySpotlightInsetUrl =
+    spotlightProduct?.images.find(
+      (img) =>
+        !isVideoMedia(img.secureUrl, img.format) && img.secureUrl !== primarySpotlightUrl
+    )?.secureUrl ??
+    collections[1]?.imageUrl ??
+    categories[2]?.imageUrl;
+  const secondaryShowcasePhoto =
+    categories[1]?.imageUrl ?? collections[1]?.imageUrl ?? settings.heroImageUrl;
 
   const promo = (settings.promotionalBanner ?? {}) as {
     enabled?: boolean;
@@ -66,7 +100,7 @@ export default async function HomePage() {
           {
             imageUrl: settings.heroImageUrl,
             eyebrow: settings.brandName,
-            title: "Jaipur Bridal Atelier",
+            title: "Bridal Couture Atelier",
             href: "/products",
           },
         ]
@@ -79,422 +113,452 @@ export default async function HomePage() {
     })),
   ];
 
-  const renderSection = (section: (typeof orderedSections)[number]) => {
-    switch (section.sectionType) {
-      case "HERO":
-        return (
-          <HeroSection
-            key={section.id}
-            brandName={settings.brandName}
-            headline={settings.heroHeadline}
-            description={settings.heroDescription}
-            ctaLabel={settings.heroCtaLabel}
-            secondaryCtaLabel={settings.heroSecondaryCtaLabel}
-            heroImageUrl={settings.heroImageUrl}
-            heroModelUrl={settings.heroModelUrl}
-            whatsappNumber={settings.whatsappEnquiryNumber}
-            slides={heroSlides}
-          />
-        );
+  // Bento spans for up to 6 signature collections — fixed balanced heights keep top/bottom edges flush
+  const getBentoClass = (idx: number, total: number): string => {
+    if (idx === 0) return "md:col-span-6 md:row-span-2 h-[320px] md:h-[540px]";
+    if (total === 5 && idx >= 3) return "md:col-span-3 md:row-span-1 h-[240px] md:h-[260px]";
+    if (idx === 1 || idx === 2) return "md:col-span-3 md:row-span-1 h-[240px] md:h-[260px]";
+    return "md:col-span-6 md:row-span-1 h-[240px] md:h-[260px]";
+  };
 
-      case "FEATURED_COLLECTIONS":
-        if (collections.length === 0) return null;
-        return (
-          <section
-            key={section.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16"
-          >
+  return (
+    <div>
+      {/* SECTION 1 — Cinematic Editorial Hero */}
+      {isSectionVisible("HERO") ? (
+        <HeroSection
+          brandName={settings.brandName}
+          headline={settings.heroHeadline}
+          description={settings.heroDescription}
+          ctaLabel={settings.heroCtaLabel}
+          secondaryCtaLabel={settings.heroSecondaryCtaLabel}
+          heroImageUrl={settings.heroImageUrl}
+          heroModelUrl={settings.heroModelUrl}
+          whatsappNumber={settings.whatsappEnquiryNumber}
+          slides={heroSlides}
+        />
+      ) : null}
+
+      {/* SECTION 2 — Explore by Category (Carousel #1 of 2: Compact Slow Category Strip) */}
+      {isSectionVisible("SHOP_BY_CATEGORY") && categories.length > 0 ? (
+        <section className="bg-[#F3EFE9] border-y border-[#E7E1D8] py-10 sm:py-14">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
             <RevealSection>
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
-                    Curated Capsules
+                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-1.5">
+                    Silhouettes &amp; Weaves
                   </p>
                   <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                    {section.title}
+                    {sectionMap.get("SHOP_BY_CATEGORY")?.title ?? "Explore by Category"}
                   </h2>
-                  {section.subtitle ? (
-                    <p className="text-sm text-[#57534E] mt-2 max-w-xl">{section.subtitle}</p>
+                </div>
+                <Link
+                  href="/categories"
+                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
+                >
+                  All Silhouettes <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <InfiniteCarousel
+                label="Explore by Category"
+                mode="marquee"
+                direction="left"
+                speedPxPerSec={24}
+                gapClassName="gap-4 sm:gap-5 pr-4 sm:pr-5"
+                itemClassName="w-[46cqw] sm:w-[29cqw] md:w-[21.5cqw] lg:w-[16.8cqw] shrink-0"
+              >
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/categories/${cat.slug}`}
+                    className="group bg-white border border-[#E7E1D8] p-3 flex flex-col gap-3 hover:border-[var(--brand-accent)] transition-colors h-full"
+                  >
+                    <div className="aspect-square rounded-full overflow-hidden bg-[#FAF8F5] mx-auto w-[86%] border border-[#E7E1D8]/80">
+                      {cat.imageUrl ? (
+                        <img
+                          src={buildCloudinaryUrl(cat.imageUrl, 400, "1:1")}
+                          alt={cat.name}
+                          loading="eager"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="text-center pb-1">
+                      <h3 className="font-editorial text-base sm:text-lg font-medium text-[#1C1917] leading-snug">
+                        {cat.name}
+                      </h3>
+                      <p className="text-[11px] uppercase tracking-[0.12em] text-[#78716C] mt-0.5">
+                        {cat._count.products} pieces
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </InfiniteCarousel>
+            </RevealSection>
+          </div>
+        </section>
+      ) : null}
+
+      {/* SECTION 3 — Featured Bridal Pieces (Static Responsive Couture Grid — No Carousel) */}
+      {isSectionVisible("FEATURED_PRODUCTS") && featuredGridItems.length > 0 ? (
+        <section className="bg-[#FAF8F5] py-14 sm:py-20 border-b border-[#E7E1D8]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+            <RevealSection>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
+                    Atelier Signatures
+                  </p>
+                  <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#1C1917]">
+                    {sectionMap.get("FEATURED_PRODUCTS")?.title ?? "Featured Bridal Pieces"}
+                  </h2>
+                  {sectionMap.get("FEATURED_PRODUCTS")?.subtitle ? (
+                    <p className="text-sm sm:text-base text-[#57534E] mt-2 max-w-2xl">
+                      {sectionMap.get("FEATURED_PRODUCTS")!.subtitle}
+                    </p>
+                  ) : null}
+                </div>
+                <Link
+                  href="/products?featured=true"
+                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
+                >
+                  View All Featured <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
+                {featuredGridItems.map((product, idx) => (
+                  <ProductCard key={product.id} product={product} eager staggerIndex={idx} />
+                ))}
+              </div>
+            </RevealSection>
+          </div>
+        </section>
+      ) : null}
+
+      {/* SECTION 4 — Editorial Collection Showcase (Asymmetrical Split-Screen Composition) */}
+      {isSectionVisible("PRODUCT_SPOTLIGHT") && spotlightProduct ? (
+        <section className="bg-[#2C1810] text-[#FAF8F5] py-16 sm:py-24 overflow-hidden">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-7 relative pr-4 sm:pr-8">
+              <div className="w-[88%] sm:w-[82%]">
+                <Product3DShowcase
+                  modelUrl={null}
+                  posterUrl={buildCloudinaryUrl(primarySpotlightUrl, 1200, "4:5")}
+                  altText={spotlightProduct.name}
+                  className="aspect-[4/5] shadow-2xl"
+                />
+              </div>
+              {secondarySpotlightInsetUrl ? (
+                <div className="w-[40%] sm:w-[36%] ml-auto -mt-28 sm:-mt-44 relative z-10 border-4 border-[#2C1810] bg-[#1C1917] shadow-2xl aspect-[4/5] overflow-hidden">
+                  <img
+                    src={buildCloudinaryUrl(secondarySpotlightInsetUrl, 800, "4:5")}
+                    alt={`${spotlightProduct.name} detail`}
+                    loading="eager"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <div className="lg:col-span-5 space-y-6">
+              <div className="space-y-3">
+                <p className="text-xs uppercase tracking-[0.24em] text-[#E5C89B] font-semibold">
+                  {primaryCollection?.name ?? "In the Atelier Spotlight"}
+                </p>
+                <h2 className="font-editorial text-3xl sm:text-5xl font-medium leading-[1.08] text-white">
+                  {spotlightProduct.name}
+                </h2>
+              </div>
+
+              <p className="text-sm sm:text-base text-[#D6D3D1] leading-relaxed">
+                {spotlightProduct.shortDescription}
+              </p>
+
+              <div className="border-y border-white/15 py-4 flex items-center justify-between gap-4">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-[0.2em] text-[#E5C89B]/80">
+                    Couture Investment
+                  </span>
+                  <span className="font-editorial text-2xl sm:text-3xl text-white">
+                    {formatINR(spotlightProduct.basePricePaise)}
+                  </span>
+                </div>
+                <span className="text-xs text-[#D6D3D1] text-right">
+                  Custom bespoke sizing<br />via WhatsApp consultation
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-4 pt-1">
+                <Link
+                  href={`/products/${spotlightProduct.slug}`}
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#A67C52] hover:bg-[#8E6640] text-white text-sm font-medium transition-colors"
+                >
+                  Inspect Ensemble <ArrowRight className="w-4 h-4" />
+                </Link>
+                {primaryCollection ? (
+                  <Link
+                    href={`/collections/${primaryCollection.slug}`}
+                    className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/30 text-[#FAF8F5] hover:border-[#E5C89B] hover:text-[#E5C89B] text-sm font-medium transition-colors"
+                  >
+                    Explore Edit
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* SECTION 5 — New Arrivals (Curated Static Product Grid with Staggered Reveal) */}
+      {isSectionVisible("NEW_ARRIVALS") && newArrivalsGridItems.length > 0 ? (
+        <section className="bg-white py-14 sm:py-20 border-b border-[#E7E1D8]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+            <RevealSection>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
+                    Latest From the Loom
+                  </p>
+                  <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
+                    {sectionMap.get("NEW_ARRIVALS")?.title ?? "New Arrivals"}
+                  </h2>
+                </div>
+                <Link
+                  href="/products?sort=newest"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#2C1810] text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:bg-[#2C1810] hover:text-white transition-colors"
+                >
+                  View All New Arrivals <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
+                {newArrivalsGridItems.map((product, idx) => (
+                  <ProductCard key={product.id} product={product} eager staggerIndex={idx} />
+                ))}
+              </div>
+            </RevealSection>
+          </div>
+        </section>
+      ) : null}
+
+      {/* SECTION 6 — Signature Collections (Bento / Masonry Editorial Grid — No Carousel) */}
+      {isSectionVisible("FEATURED_COLLECTIONS") && collections.length > 0 ? (
+        <section className="bg-[#FAF8F5] py-14 sm:py-20 border-b border-[#E7E1D8]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+            <RevealSection>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
+                    Signature Collections
+                  </p>
+                  <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#1C1917]">
+                    {sectionMap.get("FEATURED_COLLECTIONS")?.title ?? "Curated Bridal Edits"}
+                  </h2>
+                  {sectionMap.get("FEATURED_COLLECTIONS")?.subtitle ? (
+                    <p className="text-sm sm:text-base text-[#57534E] mt-2 max-w-2xl">
+                      {sectionMap.get("FEATURED_COLLECTIONS")!.subtitle}
+                    </p>
                   ) : null}
                 </div>
                 <Link
                   href="/collections"
                   className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
                 >
-                  Explore All Collections <ArrowRight className="w-3.5 h-3.5" />
+                  All Collections <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
-              <InfiniteCarousel
-                label="Featured Collections"
-                mode="marquee"
-                direction="left"
-                speedPxPerSec={32}
-                itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[30cqw] shrink-0"
-              >
-                {collections.map((col) => (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+                {collections.slice(0, 6).map((col, idx, list) => (
                   <Link
                     key={col.id}
                     href={`/collections/${col.slug}`}
-                    className="group relative aspect-[4/5] block overflow-hidden bg-[#2C1810] border border-[#E7E1D8]"
+                    className={`group relative overflow-hidden bg-[#2C1810] border border-[#E7E1D8] ${getBentoClass(
+                      idx,
+                      list.length
+                    )}`}
                   >
                     {col.imageUrl ? (
                       <img
-                        src={buildCloudinaryUrl(col.imageUrl, 800, "4:5")}
+                        src={buildCloudinaryUrl(col.imageUrl, idx === 0 ? 1200 : 800, "4:5")}
                         alt={col.name}
                         loading="eager"
-                        className="w-full h-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-105"
+                        className="w-full h-full object-cover opacity-85 transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                     ) : null}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-6 text-white space-y-2">
-                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#E5C89B]">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 text-white space-y-1.5">
+                      <span className="text-[10px] uppercase tracking-[0.2em] text-[#E5C89B]">
                         {col._count.products} Pieces
                       </span>
-                      <h3 className="font-editorial text-2xl sm:text-3xl font-medium">
+                      <h3
+                        className={`font-editorial font-medium leading-tight ${
+                          idx === 0 ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl"
+                        }`}
+                      >
                         {col.name}
                       </h3>
-                      <p className="text-xs text-[#E7E1D8] line-clamp-2">{col.description}</p>
+                      {idx === 0 && col.description ? (
+                        <p className="text-xs sm:text-sm text-[#E7E1D8] line-clamp-2 max-w-md pt-1">
+                          {col.description}
+                        </p>
+                      ) : null}
                     </div>
                   </Link>
                 ))}
-              </InfiniteCarousel>
+              </div>
             </RevealSection>
-          </section>
-        );
+          </div>
+        </section>
+      ) : null}
 
-      case "SHOP_BY_CATEGORY":
-        if (categories.length === 0) return null;
-        return (
-          <section
-            key={section.id}
-            className="bg-[#F3EFE9] border-y border-[#E7E1D8] py-12 sm:py-16"
-          >
-            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
-              <RevealSection>
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
-                      Silhouettes & Weaves
-                    </p>
-                    <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                      {section.title}
-                    </h2>
-                  </div>
-                  <Link
-                    href="/categories"
-                    className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
-                  >
-                    Browse All Categories <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                <InfiniteCarousel
-                  label="Shop by Category"
-                  mode="marquee"
-                  direction="right"
-                  speedPxPerSec={28}
-                  itemClassName="w-[72cqw] sm:w-[41cqw] md:w-[29.5cqw] lg:w-[23.5cqw] shrink-0"
-                >
-                  {categories.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      href={`/categories/${cat.slug}`}
-                      className="group bg-white border border-[#E7E1D8] p-4 flex flex-col justify-between gap-4 hover:border-[var(--brand-accent)] transition-colors h-full"
-                    >
-                      <div className="aspect-[4/5] overflow-hidden bg-[#FAF8F5]">
-                        {cat.imageUrl ? (
-                          <img
-                            src={buildCloudinaryUrl(cat.imageUrl, 800, "4:5")}
-                            alt={cat.name}
-                            loading="eager"
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        ) : null}
-                      </div>
-                      <div>
-                        <h3 className="font-editorial text-lg font-medium text-[#1C1917]">
-                          {cat.name}
-                        </h3>
-                        <p className="text-xs text-[#78716C] mt-0.5">
-                          {cat._count.products} pieces
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </InfiniteCarousel>
-              </RevealSection>
-            </div>
-          </section>
-        );
-
-      case "FEATURED_PRODUCTS":
-        if (featuredProducts.length === 0) return null;
-        return (
-          <section
-            key={section.id}
-            className="bg-gradient-to-b from-white via-[#FAF8F5] to-[#F3EFE9]/70 py-12 sm:py-16 border-b border-[#E7E1D8]"
-          >
-            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
-              <RevealSection>
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-                  <div>
-                    <div className="inline-flex items-center gap-2.5 mb-2">
-                      <span className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
-                        Atelier Selection
-                      </span>
-                      <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] bg-[#2C1810] text-[#E5C89B]">
-                        {featuredProducts.length} Featured Pieces
-                      </span>
-                    </div>
-                    <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#1C1917]">
-                      {section.title}
-                    </h2>
-                    {section.subtitle ? (
-                      <p className="text-sm sm:text-base text-[#57534E] mt-2 max-w-2xl">
-                        {section.subtitle}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Link
-                    href="/products?featured=true"
-                    className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
-                  >
-                    Explore All Featured <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                <InfiniteCarousel
-                  label="Featured Products"
-                  mode="snap"
-                  direction="left"
-                  autoPlayMs={3600}
-                  itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[29.5cqw] shrink-0"
-                >
-                  {featuredProducts.map((p) => (
-                    <ProductCard key={p.id} product={p} eager />
-                  ))}
-                </InfiniteCarousel>
-              </RevealSection>
-            </div>
-          </section>
-        );
-
-      case "PRODUCT_SPOTLIGHT":
-        if (!spotlightProduct) return null;
-        return (
-          <section
-            key={section.id}
-            className="bg-[#2C1810] text-[#FAF8F5] py-14 sm:py-20"
-          >
-            <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-6">
-                <Product3DShowcase
-                  modelUrl={null}
-                  posterUrl={buildCloudinaryUrl(
-                    spotlightProduct.images.find(
-                      (img) => !isVideoMedia(img.secureUrl, img.format)
-                    )?.secureUrl ??
-                      spotlightProduct.images[0]?.secureUrl ??
-                      "/images/hero-bridal-atelier.svg",
-                    1200,
-                    "4:5"
-                  )}
-                  altText={spotlightProduct.name}
-                  className="aspect-[4/5] max-w-lg mx-auto"
-                />
-              </div>
+      {/* SECTION 7 — The Craftsmanship Story (Overlapping Editorial Photography + Factual Brand Heritage) */}
+      {isSectionVisible("EDITORIAL_STORY") ? (
+        <section className="bg-[#F3EFE9] py-16 sm:py-24 border-b border-[#E7E1D8]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
+            <RevealSection className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-6 space-y-6">
-                <p className="text-xs uppercase tracking-[0.22em] text-[#E5C89B] font-semibold">
-                  {section.title}
+                <p className="text-xs uppercase tracking-[0.24em] text-[var(--brand-accent)] font-semibold">
+                  Heritage, Embroidery &amp; Weaves
                 </p>
-                <h2 className="font-editorial text-3xl sm:text-5xl font-medium leading-tight text-white">
-                  {spotlightProduct.name}
+                <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-[#1C1917] leading-[1.1]">
+                  {sectionMap.get("EDITORIAL_STORY")?.title ?? "The Craftsmanship Story"}
                 </h2>
-                <p className="text-base text-[#D6D3D1] leading-relaxed max-w-xl">
-                  {spotlightProduct.shortDescription}
+                <p className="text-sm sm:text-base text-[#57534E] leading-relaxed">
+                  {settings.aboutContent}
                 </p>
-                <p className="text-2xl font-semibold text-[#E5C89B]">
-                  {formatINR(spotlightProduct.basePricePaise)}
-                </p>
-                <div className="flex flex-wrap gap-4 pt-2">
-                  <Link
-                    href={`/products/${spotlightProduct.slug}`}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#A67C52] hover:bg-[#8E6640] text-white text-sm font-medium transition-colors"
-                  >
-                    Inspect Details & Variants <ArrowRight className="w-4 h-4" />
-                  </Link>
+                <div className="grid grid-cols-2 gap-6 border-t border-[#D6CFC5] pt-6">
+                  <div>
+                    <h3 className="font-editorial text-lg text-[#1C1917] font-medium">
+                      Artisan Embroidery
+                    </h3>
+                    <p className="text-xs text-[#57534E] mt-1 leading-relaxed">
+                      Zardozi, dabka, nakshi, chikankari, and hand-worked gota detailing across natural silks.
+                    </p>
+                  </div>
+                  <div>
+                    <h3 className="font-editorial text-lg text-[#1C1917] font-medium">
+                      Handloom Textiles
+                    </h3>
+                    <p className="text-xs text-[#57534E] mt-1 leading-relaxed">
+                      Pure Katan Banarasi, Kanjivaram korvai, raw mulberry silk, and gossamer organza.
+                    </p>
+                  </div>
                 </div>
+                <Link
+                  href="/about"
+                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)] pt-2"
+                >
+                  Read Our Atelier Story <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
-            </div>
-          </section>
-        );
 
-      case "NEW_ARRIVALS":
-        if (newestProducts.length === 0) return null;
-        return (
-          <section
-            key={section.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16"
-          >
+              <div className="lg:col-span-6 relative pr-4 sm:pr-8">
+                <div className="w-[86%] sm:w-[82%] aspect-[4/5] overflow-hidden border border-[#E7E1D8] bg-[#2C1810] shadow-lg">
+                  {settings.heroImageUrl ? (
+                    <img
+                      src={buildCloudinaryUrl(settings.heroImageUrl, 1200, "4:5")}
+                      alt={`${settings.brandName} atelier craftsmanship`}
+                      loading="eager"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : null}
+                </div>
+                {secondaryShowcasePhoto ? (
+                  <div className="w-[42%] sm:w-[38%] ml-auto -mt-28 sm:-mt-40 relative z-10 aspect-[4/5] overflow-hidden border-4 border-[#F3EFE9] bg-white shadow-xl">
+                    <img
+                      src={buildCloudinaryUrl(secondaryShowcasePhoto, 800, "4:5")}
+                      alt="Handloom silk and embroidery texture"
+                      loading="eager"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </RevealSection>
+          </div>
+        </section>
+      ) : null}
+
+      {/* SECTION 8 — Curated Bridal Selections (Carousel #2 of 2: Single Infinite Product Showcase) */}
+      {curatedCarouselPool.length > 0 ? (
+        <section className="bg-white py-14 sm:py-20 border-b border-[#E7E1D8]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
             <RevealSection>
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
                 <div>
                   <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold mb-2">
-                    New Arrivals
+                    Editorial Selections
                   </p>
                   <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                    {section.title}
+                    Curated Bridal Selections
                   </h2>
                 </div>
                 <Link
-                  href="/products?sort=newest"
-                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810]"
+                  href="/products"
+                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] hover:text-[var(--brand-accent)]"
                 >
-                  Browse Latest <ArrowRight className="w-3.5 h-3.5" />
+                  Explore Full Catalogue <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
+
               <InfiniteCarousel
-                label="New Arrivals"
+                label="Curated Bridal Selections"
                 mode="snap"
-                direction="right"
-                autoPlayMs={4100}
+                direction="left"
+                autoPlayMs={4500}
                 itemClassName="w-[78cqw] sm:w-[45cqw] lg:w-[29.5cqw] shrink-0"
               >
-                {newestProducts.map((p) => (
+                {curatedCarouselPool.map((p) => (
                   <ProductCard key={p.id} product={p} eager />
                 ))}
               </InfiniteCarousel>
             </RevealSection>
-          </section>
-        );
+          </div>
+        </section>
+      ) : null}
 
-      case "PROMOTIONAL_BANNER":
-        if (!promo.enabled || !promo.title) return null;
-        return (
-          <section key={section.id} className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
-            <div className="bg-[#F3EFE9] border border-[#E7E1D8] p-8 sm:p-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-              <div className="space-y-3 max-w-2xl">
-                {promo.eyebrow ? (
-                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
-                    {promo.eyebrow}
-                  </p>
-                ) : null}
-                <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                  {promo.title}
-                </h2>
-                {promo.subtitle ? (
-                  <p className="text-sm sm:text-base text-[#57534E] leading-relaxed">
-                    {promo.subtitle}
-                  </p>
-                ) : null}
-              </div>
-              <Link
-                href={promo.ctaHref || "/contact"}
-                className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#2C1810] text-white text-sm font-medium shrink-0"
-              >
-                {promo.ctaLabel || "Book Consultation"}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-            {categories.length + collections.length >= 2 ? (
-              <div className="bg-[#2C1810] text-[#FAF8F5] border-x border-b border-[#E7E1D8] py-3.5">
-                <InfiniteCarousel
-                  label="Atelier Highlights Ribbon"
-                  mode="marquee"
-                  direction="left"
-                  speedPxPerSec={26}
-                  showArrows={false}
-                  gapClassName="gap-8 pr-8"
-                  itemClassName="w-auto shrink-0"
-                >
-                  {[
-                    ...collections.map((c) => ({
-                      key: `col-${c.id}`,
-                      label: c.name,
-                      href: `/collections/${c.slug}`,
-                    })),
-                    ...categories.map((c) => ({
-                      key: `cat-${c.id}`,
-                      label: c.name,
-                      href: `/categories/${c.slug}`,
-                    })),
-                  ].map((item) => (
-                    <Link
-                      key={item.key}
-                      href={item.href}
-                      className="inline-flex items-center gap-8 text-xs uppercase tracking-[0.22em] text-[#E5C89B] hover:text-white transition-colors whitespace-nowrap"
-                    >
-                      <span>{item.label}</span>
-                      <span className="h-1.5 w-1.5 rotate-45 bg-[#A67C52]" aria-hidden="true" />
-                    </Link>
-                  ))}
-                </InfiniteCarousel>
-              </div>
-            ) : null}
-          </section>
-        );
-
-      case "EDITORIAL_STORY":
-        return (
-          <section
-            key={section.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20 border-t border-[#E7E1D8]"
-          >
-            <RevealSection className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-5 space-y-4">
-                <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
-                  Heritage & Craft
-                </p>
-                <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
-                  {section.title}
-                </h2>
-              </div>
-              <div className="lg:col-span-7 space-y-4 text-sm sm:text-base text-[#57534E] leading-relaxed">
-                <p>{settings.aboutContent}</p>
-                <Link
-                  href="/about"
-                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-semibold text-[#2C1810] pt-2"
-                >
-                  Read Atelier Story <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </RevealSection>
-          </section>
-        );
-
-      case "WHATSAPP_CTA":
-        return (
-          <section key={section.id} className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 pt-6">
-            <div className="bg-white border border-[#E7E1D8] p-8 sm:p-12 text-center space-y-5">
-              <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
-                Personal Styling
-              </p>
-              <h2 className="font-editorial text-3xl sm:text-4xl text-[#1C1917]">
-                {section.title}
-              </h2>
-              <p className="text-sm sm:text-base text-[#57534E] max-w-xl mx-auto">
-                {section.subtitle}
-              </p>
+      {/* SECTION 9 — WhatsApp Bridal Concierge (Full-Width Luxury Appointment & Styling CTA) */}
+      {isSectionVisible("WHATSAPP_CTA") ? (
+        <section className="bg-[#2C1810] text-[#FAF8F5] py-16 sm:py-24">
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-10 text-center space-y-6">
+            <p className="text-xs uppercase tracking-[0.26em] text-[#E5C89B] font-semibold">
+              {promo.eyebrow || "Personal Bridal Concierge"}
+            </p>
+            <h2 className="font-editorial text-3xl sm:text-5xl font-medium text-white max-w-3xl mx-auto leading-[1.12]">
+              {promo.title ||
+                sectionMap.get("WHATSAPP_CTA")?.title ||
+                "Private Trousseau Consultations on WhatsApp"}
+            </h2>
+            <p className="text-sm sm:text-base text-[#D6D3D1] max-w-2xl mx-auto leading-relaxed">
+              {promo.subtitle ||
+                sectionMap.get("WHATSAPP_CTA")?.subtitle ||
+                "Speak directly with our stylists regarding custom shades, bridal measurements, veil pairing, and delivery timelines."}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
               {whatsappHref ? (
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#2C1810] text-white text-sm font-medium hover:bg-[#1C1917] transition-colors"
+                  className="inline-flex items-center gap-2.5 px-8 py-4 bg-[#A67C52] hover:bg-[#8E6640] text-white text-sm font-medium transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#E5C89B]" />
-                  Connect with Stylist on WhatsApp
+                  <MessageCircle className="w-4 h-4" />
+                  Connect on WhatsApp
                 </a>
               ) : null}
+              <Link
+                href={promo.ctaHref || "/contact"}
+                className="inline-flex items-center gap-2 px-7 py-4 border border-white/30 text-white hover:border-[#E5C89B] hover:text-[#E5C89B] text-sm font-medium transition-colors"
+              >
+                Atelier Details <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-          </section>
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  return <>{orderedSections.map(renderSection)}</>;
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
 }
