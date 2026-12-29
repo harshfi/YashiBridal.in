@@ -13,7 +13,7 @@ export default async function AdminProductsPage() {
   await requireDashboardUser(["CATALOG_MANAGER"]);
 
   const [productsRes, categories, collections] = await Promise.all([
-    listAdminProducts({ page: 1, pageSize: 50 }),
+    listAdminProducts({ page: 1, pageSize: 20 }),
     listAdminCategories(),
     listAdminCollections(),
   ]);
@@ -22,6 +22,7 @@ export default async function AdminProductsPage() {
     <ProductsManager
       initialProducts={productsRes.items}
       total={productsRes.total}
+      initialTotalPages={productsRes.totalPages}
       categories={categories.map((c) => ({ id: c.id, name: c.name }))}
       collections={collections.map((c) => ({ id: c.id, name: c.name }))}
       storefrontUrl={process.env.STOREFRONT_URL || "http://localhost:3000"}
