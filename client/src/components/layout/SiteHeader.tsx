@@ -164,7 +164,7 @@ export function SiteHeader({
             >
               Categories <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 w-64">
+            <div className="invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-0 top-full pt-2 w-64">
               <div className="bg-white border border-[#E7E1D8] shadow-lg p-2">
                 <Link
                   href="/categories"
@@ -192,7 +192,7 @@ export function SiteHeader({
             >
               Collections <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 w-64">
+            <div className="invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-0 top-full pt-2 w-64">
               <div className="bg-white border border-[#E7E1D8] shadow-lg p-2">
                 <Link
                   href="/collections"
@@ -257,7 +257,7 @@ export function SiteHeader({
       </div>
 
       {searchOpen ? (
-        <div className="border-t border-[#E7E1D8] bg-white px-4 py-5 shadow-xl">
+        <div className="border-t border-[#E7E1D8] bg-white px-4 py-5 shadow-xl animate-panel-enter">
           <div className="max-w-4xl mx-auto space-y-5">
             <form
               onSubmit={handleSearchSubmit}
@@ -333,7 +333,20 @@ export function SiteHeader({
                   </div>
                 ) : null}
 
-                {searchResults.products.length > 0 ? (
+                {searching && !searchResults ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" aria-busy="true">
+                    {Array.from({ length: 3 }).map((_, idx) => (
+                      <div key={idx} className="flex items-center gap-3 p-2.5 border border-[#E7E1D8] bg-[#FAF8F5]">
+                        <div className="w-14 h-16 bg-[#EDE7DD] animate-skeleton-pulse shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-2.5 w-16 bg-[#EDE7DD] animate-skeleton-pulse" />
+                          <div className="h-4 w-3/4 bg-[#EDE7DD] animate-skeleton-pulse" />
+                          <div className="h-3 w-20 bg-[#F3EFE9] animate-skeleton-pulse" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : searchResults.products.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto pr-1">
                     {searchResults.products.map((item) => (
                       <Link
@@ -405,12 +418,12 @@ export function SiteHeader({
 
       {mobileOpen ? (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/40"
+          className="fixed inset-0 z-50 lg:hidden bg-black/40 animate-media-reveal"
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
         >
-          <div className="bg-[#FAF8F5] w-80 max-w-[85vw] h-full p-6 flex flex-col justify-between overflow-y-auto shadow-2xl">
+          <div className="bg-[#FAF8F5] w-80 max-w-[85vw] h-full p-6 flex flex-col justify-between overflow-y-auto shadow-2xl animate-route-enter">
             <div className="space-y-6">
               <div className="flex items-center justify-between border-b border-[#E7E1D8] pb-4">
                 <span className="font-editorial text-2xl font-semibold">

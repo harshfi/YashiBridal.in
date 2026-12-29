@@ -7,6 +7,7 @@ import {
   listPublicProducts,
 } from "@/lib/storefront";
 import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
+import { CatalogueGridSkeleton } from "@/components/ui/StorefrontSkeletons";
 
 export const dynamic = "force-dynamic";
 
@@ -51,13 +52,7 @@ export default async function ProductsPage({
         </div>
       </section>
 
-      <Suspense
-        fallback={
-          <div className="max-w-[1360px] mx-auto px-4 py-12 text-sm text-[#78716C]">
-            Loading catalogue...
-          </div>
-        }
-      >
+      <Suspense fallback={<CatalogueGridSkeleton count={6} />}>
         <CatalogueBrowser
           products={result.items}
           total={result.total}

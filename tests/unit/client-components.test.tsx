@@ -8,6 +8,13 @@ import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
 import { SubscribeForm } from "@/components/whatsapp/SubscribeForm";
 import { HeroSection } from "@/components/home/HeroSection";
 import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
+import RootTemplate from "@/app/template";
+import {
+  CatalogueGridSkeleton,
+  CataloguePageSkeleton,
+  IndexShowcaseSkeleton,
+  ProductDetailSkeleton,
+} from "@/components/ui/StorefrontSkeletons";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -73,7 +80,53 @@ describe("Client UI Components: ProductCard", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Next photo of Maharani Crimson Zardozi Lehenga" })
     );
-    expect(screen.getByRole("img", { name: "Back detail" })).toBeInTheDocument();
+    const nextImg = screen.getByRole("img", { name: "Back detail" });
+    expect(nextImg).toBeInTheDocument();
+    fireEvent.load(nextImg);
+    expect(nextImg.className).toContain("opacity-100");
+  });
+
+  it("applies bounded GPU stagger delays (<= 30ms step per card)", () => {
+    const { container } = render(
+      <>
+        <ProductCard product={sampleCardProduct} staggerIndex={0} />
+        <ProductCard product={sampleCardProduct} staggerIndex={2} />
+        <ProductCard product={sampleCardProduct} staggerIndex={20} />
+      </>
+    );
+
+    const cards = Array.from(container.querySelectorAll("article"));
+    expect(cards[0]!.className).toContain("animate-card-enter");
+    expect(cards[0]!.style.animationDelay).toBe("");
+    expect(cards[1]!.style.animationDelay).toBe("48ms");
+    expect(cards[2]!.style.animationDelay).toBe("240ms");
+  });
+});
+
+describe("Client UI Components: Route Transitions & Skeleton Loaders", () => {
+  it("renders lightweight CSS route transition wrapper without blocking children", () => {
+    const { container } = render(
+      <RootTemplate>
+        <main>Loaded Page</main>
+      </RootTemplate>
+    );
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.className).toContain("animate-route-enter");
+    expect(screen.getByText("Loaded Page")).toBeInTheDocument();
+  });
+
+  it("renders accessible matching skeleton states for catalogue, detail, and index routes", () => {
+    const { rerender } = render(<CataloguePageSkeleton />);
+    expect(screen.getByRole("status", { name: /Loading curated pieces/i })).toBeInTheDocument();
+
+    rerender(<CatalogueGridSkeleton count={3} />);
+    expect(screen.getByRole("status", { name: /Loading curated pieces/i })).toBeInTheDocument();
+
+    rerender(<ProductDetailSkeleton />);
+    expect(screen.getByRole("status", { name: /Loading product details/i })).toBeInTheDocument();
+
+    rerender(<IndexShowcaseSkeleton darkHeader />);
+    expect(screen.getByRole("status", { name: /Loading curated overview/i })).toBeInTheDocument();
   });
 });
 

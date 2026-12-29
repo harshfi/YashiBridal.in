@@ -9,6 +9,7 @@
   --brand-primary: #2c1810;
   --brand-accent: #a67c52;
   --brand-border: #e7e1d8;
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -74,8 +75,119 @@ body {
   }
 }
 
+@keyframes routeEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mediaReveal {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes skeletonOpacity {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
 .animate-ken-burns {
   animation: kenBurnsSlow 5.2s ease-out forwards;
+}
+
+.animate-route-enter {
+  animation: routeEnter 160ms var(--ease-out-ui) both;
+  will-change: transform, opacity;
+}
+
+.animate-card-enter {
+  animation: cardEnter 180ms var(--ease-out-ui) both;
+}
+
+.animate-panel-enter {
+  animation: panelEnter 150ms var(--ease-out-ui) both;
+  transform-origin: top center;
+}
+
+.animate-media-reveal {
+  animation: mediaReveal 180ms var(--ease-out-ui) both;
+}
+
+.animate-skeleton-pulse {
+  animation: skeletonOpacity 1.4s ease-in-out infinite;
+}
+
+.press-feedback {
+  transition: transform 140ms var(--ease-out-ui), opacity 140ms ease-out;
+}
+
+.press-feedback:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition: transform 180ms var(--ease-out-ui), box-shadow 180ms ease-out;
+  }
+  .hover-lift:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 14px 34px -12px rgba(28, 25, 23, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-route-enter,
+  .animate-card-enter,
+  .animate-panel-enter,
+  .animate-media-reveal {
+    animation-duration: 1ms !important;
+    transform: none !important;
+  }
+  .animate-skeleton-pulse {
+    animation: none !important;
+    opacity: 0.72;
+  }
+  .hover-lift:hover {
+    transform: none !important;
+  }
 }
 
 :focus-visible {
