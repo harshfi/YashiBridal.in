@@ -2,19 +2,43 @@ import "dotenv/config";
 import { prisma } from "../src/client";
 import { DEFAULT_STORE_SETTINGS } from "@repo/config";
 import {
+  AnalyticsEventType,
+  CampaignStatus,
   ConsentStatus,
   HomepageSectionType,
+  RecipientStatus,
   TemplateApprovalStatus,
   TemplateCategory,
-  CampaignStatus,
-  RecipientStatus,
-  AnalyticsEventType,
 } from "@prisma/client";
+import {
+  SEED_BRAND_DEFAULTS,
+  SEED_CATEGORIES,
+  SEED_COLLECTIONS,
+  buildDemoCatalog100,
+} from "./seed-catalog-data";
+
+function assertDevelopmentDatabase() {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) {
+    throw new Error("DATABASE_URL is required before running database seed.");
+  }
+  const parsed = new URL(url);
+  const isLocalHost =
+    parsed.hostname === "localhost" ||
+    parsed.hostname === "127.0.0.1" ||
+    parsed.hostname === "::1";
+  if (!isLocalHost && process.env.ALLOW_NON_LOCAL_SEED !== "true") {
+    throw new Error(
+      `Refusing to modify non-local database host (${parsed.hostname}). Set ALLOW_NON_LOCAL_SEED="true" only for explicit dev targets.`
+    );
+  }
+}
 
 async function main() {
-  console.log("Seeding Yashi Bridal development database...");
+  assertDevelopmentDatabase();
+  console.log("Seeding Yashi Bridal development database (100 curated products across 10 categories)...");
 
-  // 1. Store Settings
+  // 1. Store Settings (preserve custom admin overrides on existing rows)
   await prisma.storeSettings.upsert({
     where: { id: "default" },
     update: {},
@@ -22,13 +46,14 @@ async function main() {
       id: "default",
       brandName: DEFAULT_STORE_SETTINGS.brandName,
       brandTagline: DEFAULT_STORE_SETTINGS.brandTagline,
+      logoUrl: SEED_BRAND_DEFAULTS.logoUrl,
       primaryColor: DEFAULT_STORE_SETTINGS.primaryColor,
       accentColor: DEFAULT_STORE_SETTINGS.accentColor,
       announcementBarText: DEFAULT_STORE_SETTINGS.announcementBarText,
       announcementBarEnabled: DEFAULT_STORE_SETTINGS.announcementBarEnabled,
       heroHeadline: DEFAULT_STORE_SETTINGS.heroHeadline,
       heroDescription: DEFAULT_STORE_SETTINGS.heroDescription,
-      heroImageUrl: "/images/hero-bridal-atelier.svg",
+      heroImageUrl: SEED_BRAND_DEFAULTS.heroImageUrl,
       heroModelUrl: "/models/bridal-medallion.glb",
       heroCtaLabel: DEFAULT_STORE_SETTINGS.heroCtaLabel,
       heroSecondaryCtaLabel: DEFAULT_STORE_SETTINGS.heroSecondaryCtaLabel,
@@ -137,436 +162,267 @@ async function main() {
     },
   ];
 
-  for (const s of sections) {
-    await prisma.homepageSection.upsert({
-      where: { sectionType: s.sectionType },
-      update: {},
-      create: s,
-    });
-  }
+  await Promise.all(
+    sections.map((s) =>
+      prisma.homepageSection.upsert({
+        where: { sectionType: s.sectionType },
+        update: {},
+        create: s,
+      })
+    )
+  );
 
-  // 3. Categories
-  const categoryDefs = [
-    {
-      name: "Bridal Lehengas",
-      slug: "bridal-lehengas",
-      description:
-        "Hand-embroidered bridal lehengas featuring zardozi, resham, and gota patti work on pure silk and velvet.",
-      imageUrl: "/images/products/crimson-zardozi-lehenga.svg",
-      displayOrder: 1,
-    },
-    {
-      name: "Banarasi Sarees",
-      slug: "banarasi-sarees",
-      description:
-        "Authentic handloom Katan silk Banarasi sarees woven with real-feel tested zari motifs.",
-      imageUrl: "/images/products/banarasi-katan-saree.svg",
-      displayOrder: 2,
-    },
-    {
-      name: "Reception Gowns",
-      slug: "reception-gowns",
-      description:
-        "Sculpted Indo-western couture gowns with hand-beaded bodices and flowing organza trains.",
-      imageUrl: "/images/products/champagne-reception-gown.svg",
-      displayOrder: 3,
-    },
-    {
-      name: "Trousseau Anarkalis",
-      slug: "trousseau-anarkalis",
-      description:
-        "Floor-length kalidar anarkalis and sangeet silhouettes crafted for pre-wedding celebrations.",
-      imageUrl: "/images/products/ivory-chikankari-anarkali.svg",
-      displayOrder: 4,
-    },
-    {
-      name: "Heritage Dupattas",
-      slug: "heritage-dupattas",
-      description:
-        "Second bridal veils, Banarasi odhnis, and sheer organza dupattas with scalloped zardozi borders.",
-      imageUrl: "/images/products/rani-organza-dupatta.svg",
-      displayOrder: 5,
-    },
-  ];
-
-  const categories: Record<string, string> = {};
-  for (const c of categoryDefs) {
+  // 3. Upsert 10 Categories
+  const categoryMap: Record<string, string> = {};
+  for (const cat of SEED_CATEGORIES) {
     const rec = await prisma.category.upsert({
-      where: { slug: c.slug },
-      update: {},
-      create: c,
+      where: { slug: cat.slug },
+      update: {
+        name: cat.name,
+        description: cat.description,
+        imageUrl: cat.imageUrl,
+        displayOrder: cat.displayOrder,
+        isActive: true,
+        isArchived: false,
+        seoTitle: cat.seoTitle,
+        seoDescription: cat.seoDescription,
+      },
+      create: {
+        name: cat.name,
+        slug: cat.slug,
+        description: cat.description,
+        imageUrl: cat.imageUrl,
+        displayOrder: cat.displayOrder,
+        isActive: true,
+        isArchived: false,
+        seoTitle: cat.seoTitle,
+        seoDescription: cat.seoDescription,
+      },
     });
-    categories[c.slug] = rec.id;
+    categoryMap[cat.slug] = rec.id;
   }
 
-  // 4. Collections
-  const collectionDefs = [
-    {
-      name: "Royal Zardozi 2026",
-      slug: "royal-zardozi-2026",
-      description: "Regal crimson and antique gold bridal ensembles crafted over 400 artisan hours.",
-      imageUrl: "/images/products/crimson-zardozi-lehenga.svg",
-      isFeatured: true,
-      displayOrder: 1,
-    },
-    {
-      name: "Heritage Silk Edit",
-      slug: "heritage-silk-edit",
-      description: "Heirloom Katan silk sarees and weaves curated for sacred pheras and trousseau trunks.",
-      imageUrl: "/images/products/banarasi-katan-saree.svg",
-      isFeatured: true,
-      displayOrder: 2,
-    },
-    {
-      name: "Mehendi & Sangeet Hues",
-      slug: "mehendi-sangeet-hues",
-      description: "Luminous emerald, champagne, and ivory silhouettes designed for effortless movement.",
-      imageUrl: "/images/products/emerald-velvet-lehenga.svg",
-      isFeatured: true,
-      displayOrder: 3,
-    },
-  ];
-
-  const collections: Record<string, string> = {};
-  for (const col of collectionDefs) {
+  // 4. Upsert 6 Curated Collections
+  const collectionMap: Record<string, string> = {};
+  for (const col of SEED_COLLECTIONS) {
     const rec = await prisma.collection.upsert({
       where: { slug: col.slug },
-      update: {},
-      create: col,
+      update: {
+        name: col.name,
+        description: col.description,
+        imageUrl: col.imageUrl,
+        isFeatured: col.isFeatured,
+        isActive: true,
+        isArchived: false,
+        displayOrder: col.displayOrder,
+        seoTitle: col.seoTitle,
+        seoDescription: col.seoDescription,
+      },
+      create: {
+        name: col.name,
+        slug: col.slug,
+        description: col.description,
+        imageUrl: col.imageUrl,
+        isFeatured: col.isFeatured,
+        isActive: true,
+        isArchived: false,
+        displayOrder: col.displayOrder,
+        seoTitle: col.seoTitle,
+        seoDescription: col.seoDescription,
+      },
     });
-    collections[col.slug] = rec.id;
+    collectionMap[col.slug] = rec.id;
   }
 
-  // 5. Products, Variants, Images, Optional 3D Models
-  const productDefs = [
-    {
-      slug: "maharani-crimson-zardozi-lehenga",
-      name: "Maharani Crimson Zardozi Lehenga",
-      shortDescription:
-        "Signature bridal crimson raw silk lehenga with antique dabka, nakshi, and pearl hand-embroidery.",
-      fullDescription:
-        "Crafted in our Jaipur atelier, the Maharani Crimson Zardozi Lehenga brings together 24-kali flared raw silk with intricate architectural motifs in antique gold dabka, resham, and freshwater-style seed pearls. Includes an embroidered sweetheart blouse and double dupatta pairing (sheer organza veil + bordered silk odhni).",
-      basePricePaise: 14500000, // ₹1,45,000
-      originalPricePaise: 16500000,
-      categorySlug: "bridal-lehengas",
-      collectionSlugs: ["royal-zardozi-2026"],
-      isFeatured: true,
-      attributes: { Color: "Crimson", Fabric: "Pure Raw Silk", Craft: "Hand Zardozi" },
-      specifications: {
-        Fabric: "100% Pure Mulberry Raw Silk",
-        Embroidery: "Dabka, Nakshi, Resham & Sequins",
-        Dupatta: "Dual Silk & Organza Bridal Veils",
-        Tailoring: "Custom-fitted to measurements via WhatsApp",
-      },
-      imageUrl: "/images/products/crimson-zardozi-lehenga.svg",
-      modelUrl: "/models/bridal-medallion.glb",
-      variants: [
-        {
-          sku: "YB-BL-001-CRIMSON-CUSTOM",
-          name: "Sindoori Crimson — Bespoke Sizing",
-          attributes: { Color: "Crimson", Size: "Custom Bespoke" },
-          priceOverridePaise: null,
-        },
-        {
-          sku: "YB-BL-001-MAROON-CUSTOM",
-          name: "Deep Maroon — Bespoke Sizing",
-          attributes: { Color: "Deep Maroon", Size: "Custom Bespoke" },
-          priceOverridePaise: 14900000,
-        },
-      ],
-    },
-    {
-      slug: "kashi-gold-banarasi-katan-saree",
-      name: "Kashi Gold Banarasi Katan Saree",
-      shortDescription:
-        "Handwoven pure Katan mulberry silk saree in vermilion and antique kadhua gold zari.",
-      fullDescription:
-        "Woven on traditional pit looms in Varanasi over 28 days, this Kashi Gold Banarasi Katan Saree showcases Shikargah and Jangla jaal motifs with an heirloom gold pallu. Accompanied by an unstitched brocade blouse piece.",
-      basePricePaise: 5450000, // ₹54,500
-      originalPricePaise: null,
-      categorySlug: "banarasi-sarees",
-      collectionSlugs: ["heritage-silk-edit"],
-      isFeatured: true,
-      attributes: { Color: "Vermilion Gold", Fabric: "Katan Silk", Craft: "Kadhua Handloom" },
-      specifications: {
-        Fabric: "Pure Katan Mulberry Silk",
-        Length: "5.5m Saree + 0.9m Blouse Piece",
-        Weave: "Authentic Kadhua Handloom",
-        Care: "Dry Clean Only",
-      },
-      imageUrl: "/images/products/banarasi-katan-saree.svg",
-      modelUrl: null,
-      variants: [
-        {
-          sku: "YB-BS-002-VERMILION",
-          name: "Vermilion Red & Antique Gold",
-          attributes: { Color: "Vermilion", Size: "Free Size (6.4m)" },
-          priceOverridePaise: null,
-        },
-        {
-          sku: "YB-BS-002-RANI",
-          name: "Rani Pink & Antique Gold",
-          attributes: { Color: "Rani Pink", Size: "Free Size (6.4m)" },
-          priceOverridePaise: 5650000,
-        },
-      ],
-    },
-    {
-      slug: "noor-champagne-reception-gown",
-      name: "Noor Champagne Sculpted Gown",
-      shortDescription:
-        "Architectural champagne tulle and silk reception gown with hand-applied crystal vine work.",
-      fullDescription:
-        "Designed for luminous evening receptions, Noor pairs a corseted silk-satin bodice with cascading champagne tulle and delicate silver-gold bugle beading. Subtle detachable cape sleeves complete the silhouette.",
-      basePricePaise: 9200000, // ₹92,000
-      originalPricePaise: 10500000,
-      categorySlug: "reception-gowns",
-      collectionSlugs: ["royal-zardozi-2026", "mehendi-sangeet-hues"],
-      isFeatured: true,
-      attributes: { Color: "Champagne", Fabric: "Silk Tulle", Craft: "Hand Beadwork" },
-      specifications: {
-        Fabric: "Silk Satin & French Tulle",
-        Closure: "Concealed Back Zip + Corset Lace",
-        Lining: "Breathable Pure Shantoon",
-      },
-      imageUrl: "/images/products/champagne-reception-gown.svg",
-      modelUrl: "/models/bridal-medallion.glb",
-      variants: [
-        {
-          sku: "YB-RG-003-CHAMPAGNE-S",
-          name: "Champagne — Ready S / M",
-          attributes: { Color: "Champagne", Size: "S / M" },
-          priceOverridePaise: null,
-        },
-        {
-          sku: "YB-RG-003-CHAMPAGNE-CUSTOM",
-          name: "Champagne — Custom Couture Fit",
-          attributes: { Color: "Champagne", Size: "Custom Bespoke" },
-          priceOverridePaise: 9800000,
-        },
-      ],
-    },
-    {
-      slug: "mehr-emerald-velvet-lehenga",
-      name: "Mehr Emerald Micro-Velvet Lehenga",
-      shortDescription:
-        "Deep jewel-toned emerald silk-velvet sangeet lehenga accented with antique marodi embroidery.",
-      fullDescription:
-        "Rich emerald micro-velvet meets luminous gold marodi and gota work in an effortless 16-panel flare designed for twilight sangeet celebrations.",
-      basePricePaise: 11200000, // ₹1,12,000
-      originalPricePaise: null,
-      categorySlug: "bridal-lehengas",
-      collectionSlugs: ["mehendi-sangeet-hues"],
-      isFeatured: true,
-      attributes: { Color: "Emerald", Fabric: "Silk Velvet", Craft: "Marodi & Gota" },
-      specifications: {
-        Fabric: "Pure Silk Micro-Velvet",
-        Dupatta: "Embroidered Tissue Organza",
-        Weight: "Lightweight Sangeet Construction",
-      },
-      imageUrl: "/images/products/emerald-velvet-lehenga.svg",
-      modelUrl: null,
-      variants: [
-        {
-          sku: "YB-BL-004-EMERALD",
-          name: "Forest Emerald — Bespoke Sizing",
-          attributes: { Color: "Emerald", Size: "Custom Bespoke" },
-          priceOverridePaise: null,
-        },
-      ],
-    },
-    {
-      slug: "aanya-ivory-chikankari-anarkali",
-      name: "Aanya Ivory Chikankari Anarkali",
-      shortDescription:
-        "32-kali ivory georgette anarkali enriched with Lucknowi shadow work and mukaish.",
-      fullDescription:
-        "Timeless trousseau elegance in pure viscose georgette featuring hand-worked bakhiya, phanda, and silver-gold mukaish highlights.",
-      basePricePaise: 4650000, // ₹46,500
-      originalPricePaise: null,
-      categorySlug: "trousseau-anarkalis",
-      collectionSlugs: ["mehendi-sangeet-hues"],
-      isFeatured: false,
-      attributes: { Color: "Ivory", Fabric: "Pure Georgette", Craft: "Chikankari & Mukaish" },
-      specifications: {
-        Fabric: "Pure Viscose Georgette",
-        SetIncludes: "Anarkali, Churidar & Dupatta",
-      },
-      imageUrl: "/images/products/ivory-chikankari-anarkali.svg",
-      modelUrl: null,
-      variants: [
-        {
-          sku: "YB-TA-005-IVORY-STD",
-          name: "Ivory Pearl — Custom Sizing",
-          attributes: { Color: "Ivory", Size: "Custom Bespoke" },
-          priceOverridePaise: null,
-        },
-      ],
-    },
-    {
-      slug: "zarina-rani-organza-bridal-veil",
-      name: "Zarina Rani Organza Bridal Veil",
-      shortDescription:
-        "Scalloped pure silk organza bridal odhni with personalized kiran edging and zardozi borders.",
-      fullDescription:
-        "A statement second bridal veil woven in sheer silk organza, finished with hand-scalloped borders and delicate bootis.",
-      basePricePaise: 2450000, // ₹24,500
-      originalPricePaise: 2800000,
-      categorySlug: "heritage-dupattas",
-      collectionSlugs: ["royal-zardozi-2026"],
-      isFeatured: false,
-      attributes: { Color: "Rani Pink", Fabric: "Silk Organza", Craft: "Scalloped Zardozi" },
-      specifications: {
-        Dimensions: "2.5m x 1.15m",
-        Edging: "Traditional Gold Kiran",
-      },
-      imageUrl: "/images/products/rani-organza-dupatta.svg",
-      modelUrl: null,
-      variants: [
-        {
-          sku: "YB-HD-006-RANI",
-          name: "Rani Pink — 2.5m Bridal Veil",
-          attributes: { Color: "Rani Pink", Size: "2.5m" },
-          priceOverridePaise: null,
-        },
-        {
-          sku: "YB-HD-006-CRIMSON",
-          name: "Bridal Crimson — 2.5m Bridal Veil",
-          attributes: { Color: "Crimson", Size: "2.5m" },
-          priceOverridePaise: null,
-        },
-      ],
-    },
-    {
-      slug: "padmavati-rose-tissue-banarasi-saree",
-      name: "Padmavati Rose Tissue Banarasi Saree",
-      shortDescription:
-        "Luminous rose-gold silk tissue Banarasi saree with floral meenakari weaves.",
-      fullDescription:
-        "Featherlight silk tissue woven with antique zari and soft pastel meenakari resham accents, ideal for daytime weddings and engagement ceremonies.",
-      basePricePaise: 6200000, // ₹62,000
-      originalPricePaise: null,
-      categorySlug: "banarasi-sarees",
-      collectionSlugs: ["heritage-silk-edit", "mehendi-sangeet-hues"],
-      isFeatured: false,
-      attributes: { Color: "Rose Gold", Fabric: "Silk Tissue", Craft: "Meenakari Brocade" },
-      specifications: {
-        Fabric: "Pure Silk Tissue Zari",
-        Length: "5.5m Saree + 0.9m Blouse Piece",
-      },
-      imageUrl: "/images/products/rose-tissue-saree.svg",
-      modelUrl: null,
-      variants: [
-        {
-          sku: "YB-BS-007-ROSEGOLD",
-          name: "Antique Rose Gold",
-          attributes: { Color: "Rose Gold", Size: "Free Size" },
-          priceOverridePaise: null,
-        },
-      ],
-    },
-    {
-      slug: "devika-marigold-haldi-lehenga",
-      name: "Devika Marigold Chanderi Lehenga",
-      shortDescription:
-        "Sunlit marigold Chanderi silk lehenga with hand-painted Pichwai-inspired border detailing.",
-      fullDescription:
-        "Designed for radiant morning haldi and mehendi festivities in airy handloom Chanderi silk with mirror-work accents.",
-      basePricePaise: 5800000, // ₹58,000
-      originalPricePaise: null,
-      categorySlug: "bridal-lehengas",
-      collectionSlugs: ["mehendi-sangeet-hues"],
-      isFeatured: false,
-      attributes: { Color: "Marigold", Fabric: "Chanderi Silk", Craft: "Mirror & Gota" },
-      specifications: {
-        Fabric: "Handloom Chanderi Silk",
-        Lining: "Pure Cotton Mulmul",
-      },
-      imageUrl: "/images/products/marigold-chanderi-lehenga.svg",
-      modelUrl: null,
-      variants: [
-        {
-          sku: "YB-BL-008-MARIGOLD",
-          name: "Haldi Marigold — Bespoke Fit",
-          attributes: { Color: "Marigold", Size: "Custom Bespoke" },
-          priceOverridePaise: null,
-        },
-      ],
-    },
-  ];
+  // 5. Idempotently seed exactly 100 curated products (10 per category, 20 featured, 25 new, 30 discounted)
+  const catalogSpecs = buildDemoCatalog100();
+  const canonicalSlugs = catalogSpecs.map((p) => p.slug);
 
-  const createdProductIds: string[] = [];
-  for (const p of productDefs) {
-    const existing = await prisma.product.findUnique({ where: { slug: p.slug } });
-    if (existing) {
-      createdProductIds.push(existing.id);
-      continue;
-    }
+  // Clean up transient E2E rows or orphaned placeholder products outside our canonical 100-product catalog
+  await prisma.product.deleteMany({
+    where: { slug: { notIn: canonicalSlugs } },
+  });
 
-    const product = await prisma.product.create({
-      data: {
+  // Upsert / batch-sync products cleanly
+  const existingProducts = await prisma.product.findMany({
+    where: { slug: { in: canonicalSlugs } },
+    select: { id: true, slug: true },
+  });
+  const existingBySlug = new Map(existingProducts.map((p) => [p.slug, p.id]));
+
+  const missingSpecs = catalogSpecs.filter((p) => !existingBySlug.has(p.slug));
+  if (missingSpecs.length > 0) {
+    await prisma.product.createMany({
+      data: missingSpecs.map((p) => ({
         slug: p.slug,
         name: p.name,
         shortDescription: p.shortDescription,
         fullDescription: p.fullDescription,
         basePricePaise: p.basePricePaise,
         originalPricePaise: p.originalPricePaise,
-        categoryId: categories[p.categorySlug]!,
+        categoryId: categoryMap[p.categorySlug]!,
         attributes: p.attributes,
         specifications: p.specifications,
         isActive: true,
         isFeatured: p.isFeatured,
+        isArchived: false,
         seoTitle: `${p.name} | Yashi Bridal`,
         seoDescription: p.shortDescription,
-        collections: {
-          create: p.collectionSlugs.map((colSlug, idx) => ({
-            collectionId: collections[colSlug]!,
-            displayOrder: idx,
-          })),
-        },
-        variants: {
-          create: p.variants.map((v, idx) => ({
-            sku: v.sku,
-            name: v.name,
-            attributes: v.attributes,
-            priceOverridePaise: v.priceOverridePaise,
-            isActive: true,
-            displayOrder: idx,
-          })),
-        },
-        images: {
-          create: [
-            {
-              cloudinaryPublicId: `dev/${p.slug}-primary`,
-              secureUrl: p.imageUrl,
-              width: 1200,
-              height: 1500,
-              format: "svg",
-              fileSizeBytes: 18400,
-              altText: p.name,
-              displayOrder: 0,
-              isPrimary: true,
-            },
-          ],
-        },
-        ...(p.modelUrl
-          ? {
-              model3d: {
-                create: {
-                  modelUrl: p.modelUrl,
-                  format: "GLB",
-                  posterImageUrl: p.imageUrl,
-                  altDescription: `Interactive 3D showcase for ${p.name}`,
-                },
-              },
-            }
-          : {}),
-      },
+        createdAt: p.createdAt,
+      })),
+      skipDuplicates: true,
     });
-    createdProductIds.push(product.id);
   }
 
-  // 6. Contact Tags & Synthetic Contacts (clearly dev-only)
+  // Update existing canonical products in bounded parallel batches of 20 so re-runs stay idempotent
+  const toUpdate = catalogSpecs.filter((p) => existingBySlug.has(p.slug));
+  for (let i = 0; i < toUpdate.length; i += 20) {
+    const chunk = toUpdate.slice(i, i + 20);
+    await Promise.all(
+      chunk.map((p) =>
+        prisma.product.update({
+          where: { slug: p.slug },
+          data: {
+            name: p.name,
+            shortDescription: p.shortDescription,
+            fullDescription: p.fullDescription,
+            basePricePaise: p.basePricePaise,
+            originalPricePaise: p.originalPricePaise,
+            categoryId: categoryMap[p.categorySlug]!,
+            attributes: p.attributes,
+            specifications: p.specifications,
+            isActive: true,
+            isFeatured: p.isFeatured,
+            isArchived: false,
+            seoTitle: `${p.name} | Yashi Bridal`,
+            seoDescription: p.shortDescription,
+            createdAt: p.createdAt,
+          },
+        })
+      )
+    );
+  }
+
+  const allSeededProducts = await prisma.product.findMany({
+    where: { slug: { in: canonicalSlugs } },
+    select: { id: true, slug: true },
+  });
+  const productIdBySlug = new Map(allSeededProducts.map((p) => [p.slug, p.id]));
+  const allProductIds = allSeededProducts.map((p) => p.id);
+
+  // Batch-replace variants, images, collections, and 3D models cleanly so repeat executions leave zero duplicates
+  const allSkus = catalogSpecs.flatMap((p) => p.variants.map((v) => v.sku));
+  const allPublicIds = catalogSpecs.flatMap((p) => p.images.map((i) => i.cloudinaryPublicId));
+
+  await prisma.$transaction([
+    prisma.productCollection.deleteMany({ where: { productId: { in: allProductIds } } }),
+    prisma.variant.deleteMany({
+      where: { OR: [{ productId: { in: allProductIds } }, { sku: { in: allSkus } }] },
+    }),
+    prisma.productImage.deleteMany({
+      where: {
+        OR: [
+          { productId: { in: allProductIds } },
+          { cloudinaryPublicId: { in: allPublicIds } },
+          { cloudinaryPublicId: { startsWith: "dev/" } },
+          { cloudinaryPublicId: { startsWith: "WhatsApp_Image_" } },
+          { cloudinaryPublicId: { startsWith: "WhatsApp_Video_" } },
+        ],
+      },
+    }),
+    prisma.productModel.deleteMany({ where: { productId: { in: allProductIds } } }),
+  ]);
+
+  const collectionJoinRows: Array<{
+    productId: string;
+    collectionId: string;
+    displayOrder: number;
+  }> = [];
+  const variantRows: Array<{
+    productId: string;
+    sku: string;
+    name: string;
+    attributes: Record<string, string>;
+    priceOverridePaise: number | null;
+    isActive: boolean;
+    displayOrder: number;
+  }> = [];
+  const imageRows: Array<{
+    productId: string;
+    cloudinaryPublicId: string;
+    secureUrl: string;
+    width: number;
+    height: number;
+    format: string;
+    fileSizeBytes: number;
+    altText: string;
+    displayOrder: number;
+    isPrimary: boolean;
+  }> = [];
+  const modelRows: Array<{
+    productId: string;
+    modelUrl: string;
+    format: string;
+    posterImageUrl: string;
+    altDescription: string;
+  }> = [];
+
+  for (const p of catalogSpecs) {
+    const pid = productIdBySlug.get(p.slug)!;
+
+    p.collectionSlugs.forEach((colSlug, idx) => {
+      const colId = collectionMap[colSlug];
+      if (colId) {
+        collectionJoinRows.push({ productId: pid, collectionId: colId, displayOrder: idx });
+      }
+    });
+
+    for (const v of p.variants) {
+      variantRows.push({
+        productId: pid,
+        sku: v.sku,
+        name: v.name,
+        attributes: v.attributes,
+        priceOverridePaise: v.priceOverridePaise,
+        isActive: true,
+        displayOrder: v.displayOrder,
+      });
+    }
+
+    for (const img of p.images) {
+      imageRows.push({
+        productId: pid,
+        cloudinaryPublicId: img.cloudinaryPublicId,
+        secureUrl: img.secureUrl,
+        width: img.width,
+        height: img.height,
+        format: img.format,
+        fileSizeBytes: img.fileSizeBytes,
+        altText: img.altText,
+        displayOrder: img.displayOrder,
+        isPrimary: img.isPrimary,
+      });
+    }
+
+    if (p.modelUrl) {
+      modelRows.push({
+        productId: pid,
+        modelUrl: p.modelUrl,
+        format: "GLB",
+        posterImageUrl: p.images[0]!.secureUrl,
+        altDescription: `Interactive 3D showcase for ${p.name}`,
+      });
+    }
+  }
+
+  await prisma.productCollection.createMany({ data: collectionJoinRows, skipDuplicates: true });
+  await prisma.variant.createMany({ data: variantRows, skipDuplicates: true });
+  await prisma.productImage.createMany({ data: imageRows, skipDuplicates: true });
+  if (modelRows.length > 0) {
+    await prisma.productModel.createMany({ data: modelRows, skipDuplicates: true });
+  }
+
+  // 6. Contact Tags, Segments & Synthetic Dev Contacts
   const tagNames = ["Bridal VIP", "Retail", "Wholesale", "Jaipur Trunk Show"];
   const tagMap: Record<string, string> = {};
   for (const name of tagNames) {
@@ -665,7 +521,9 @@ async function main() {
       bodyText:
         "Namaste {{1}}, our Royal Zardozi 2026 bridal collection is now unveiled. Explore {{2}} and book a private WhatsApp styling session with Yashi Bridal.",
       footerText: "Reply STOP to opt out of updates.",
-      buttons: [{ type: "URL", text: "View Collection", url: "https://example.com/collections/royal-zardozi-2026" }],
+      buttons: [
+        { type: "URL", text: "View Collection", url: "https://example.com/collections/royal-zardozi-2026" },
+      ],
       variables: ["1", "2"],
       lastSyncedAt: now,
     },
@@ -711,7 +569,7 @@ async function main() {
     if (!firstTemplateId) firstTemplateId = rec.id;
   }
 
-  // 8. Sample Mock Campaign (dry-run completed sample for dashboard analytics)
+  // 8. Sample Mock Campaign
   const existingCamp = await prisma.campaign.findFirst({
     where: { name: "[DEV MOCK] Royal Zardozi Preview" },
   });
@@ -727,11 +585,7 @@ async function main() {
         audienceConfig: { mode: "ALL_OPTED_IN" },
         variableMappings: [
           { variableKey: "1", source: "CONTACT_NAME", fallbackValue: "Guest" },
-          {
-            variableKey: "2",
-            source: "STATIC",
-            staticValue: "Royal Zardozi 2026",
-          },
+          { variableKey: "2", source: "STATIC", staticValue: "Royal Zardozi 2026" },
         ],
         startedAt: now,
         completedAt: now,
@@ -772,16 +626,16 @@ async function main() {
     });
   }
 
-  // 9. Sample Analytics Events (dev-only)
+  // 9. Sample Analytics Events
   const existingEvents = await prisma.analyticsEvent.count();
-  if (existingEvents === 0 && createdProductIds.length > 0) {
+  if (existingEvents === 0 && allProductIds.length > 0) {
     const events: Array<{
       eventType: AnalyticsEventType;
       productId: string | null;
       path: string;
     }> = [];
-    for (let i = 0; i < 20; i++) {
-      const pid = createdProductIds[i % createdProductIds.length]!;
+    for (let i = 0; i < 40; i++) {
+      const pid = allProductIds[i % allProductIds.length]!;
       events.push({
         eventType: i % 4 === 0 ? "WHATSAPP_ORDER_CLICK" : "PRODUCT_VIEW",
         productId: pid,
@@ -791,7 +645,9 @@ async function main() {
     await prisma.analyticsEvent.createMany({ data: events });
   }
 
-  console.log("Seed completed successfully.");
+  console.log(
+    `Seed completed: ${allProductIds.length} products, ${SEED_CATEGORIES.length} categories, ${SEED_COLLECTIONS.length} collections, ${variantRows.length} variants, ${imageRows.length} images/videos.`
+  );
 }
 
 main()

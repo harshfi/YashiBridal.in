@@ -73,20 +73,26 @@ const columnHelper = createColumnHelper<ProductRow>();
 export function ProductsManager({
   initialProducts,
   total,
+  initialTotalPages = 1,
   categories,
   collections,
   storefrontUrl,
 }: {
   initialProducts: ProductRow[];
   total: number;
+  initialTotalPages?: number;
   categories: CategoryOption[];
   collections: CollectionOption[];
   storefrontUrl: string;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState<ProductRow[]>(initialProducts);
+  const [totalCount, setTotalCount] = useState(total);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(initialTotalPages);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -119,14 +125,30 @@ export function ProductsManager({
     setTimeout(() => setToast(null), 4000);
   };
 
-  const refreshList = async (q = search, st = statusFilter) => {
+  const refreshList = async (
+    q = search,
+    st = statusFilter,
+    catId = categoryFilter,
+    targetPage = page
+  ) => {
     const params = new URLSearchParams();
     if (q) params.set("search", q);
     if (st) params.set("status", st);
+    if (catId) params.set("categoryId", catId);
+    params.set("page", String(targetPage));
+    params.set("pageSize", "20");
     const res = await fetch(`/api/products?${params.toString()}`);
     if (res.ok) {
-      const json = (await res.json()) as { items: ProductRow[] };
+      const json = (await res.json()) as {
+        items: ProductRow[];
+        total: number;
+        page: number;
+        totalPages: number;
+      };
       setProducts(json.items);
+      setTotalCount(json.total);
+      setPage(json.page);
+      setTotalPages(json.totalPages);
     }
   };
 
@@ -506,7 +528,7 @@ export function ProductsManager({
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Products ({total})</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">Products ({totalCount})</h1>
           <p className="text-sm text-slate-500">
             Manage catalogue items, variants, pricing, and 3D models. Inventory quantities are
             intentionally excluded.
@@ -527,17 +549,34 @@ export function ProductsManager({
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
-            void refreshList(e.target.value, statusFilter);
+            void refreshList(e.target.value, statusFilter, categoryFilter, 1);
           }}
           placeholder="Search product name or slug..."
           className="px-3 py-2 text-sm border border-slate-300 rounded-lg w-72"
         />
         <select
+          value={categoryFilter}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            void refreshList(search, statusFilter, e.target.value, 1);
+          }}
+          aria-label="Filter by category"
+          className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+        >
+          <option value="">All Categories</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+        <select
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
-            void refreshList(search, e.target.value);
+            void refreshList(search, e.target.value, categoryFilter, 1);
           }}
+          aria-label="Filter by status"
           className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
         >
           <option value="ALL">All Non-Archived</option>
@@ -573,6 +612,32 @@ export function ProductsManager({
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-600">
+          <span>
+            Page {page} of {totalPages} ({totalCount} total products)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => void refreshList(search, statusFilter, categoryFilter, page - 1)}
+              className="px-3 py-1.5 border border-slate-300 rounded-lg disabled:opacity-40 hover:bg-slate-50"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => void refreshList(search, statusFilter, categoryFilter, page + 1)}
+              className="px-3 py-1.5 border border-slate-300 rounded-lg disabled:opacity-40 hover:bg-slate-50"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {modalOpen ? (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
