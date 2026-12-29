@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -1057,53 +1058,56 @@ export function CatalogueBrowser({
         </div>
       </div>
 
-      {/* Mobile Filter Drawer with Staged Apply & Reset Controls */}
-      {drawerOpen ? (
-        <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/45 animate-media-reveal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Catalogue Filters"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-        >
-          <div className="bg-[#FAF8F5] w-80 max-w-[88vw] h-full flex flex-col shadow-2xl animate-route-enter">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E1D8] shrink-0">
-              <span className="font-editorial text-xl">Filter Pieces</span>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close filters"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-6 py-5">
-              {renderFilterSidebar(true)}
-            </div>
-            <div className="px-6 py-4 border-t border-[#E7E1D8] bg-white flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => clearAll(true)}
-                className="flex-1 py-2.5 text-xs uppercase tracking-wider border border-[#E7E1D8] text-[#57534E]"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  commitUrlParams(new URLSearchParams(draftQueryString));
-                  setDrawerOpen(false);
-                }}
-                className="flex-1 py-2.5 text-xs uppercase tracking-wider text-white bg-[#2C1810]"
-              >
-                Apply Filters
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {/* Mobile Filter Drawer with Staged Apply & Reset Controls (Portaled to escape <main> stacking context) */}
+      {drawerOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 lg:hidden bg-black/45"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Catalogue Filters"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setDrawerOpen(false);
+              }}
+            >
+              <div className="bg-[#FAF8F5] w-80 max-w-[88vw] h-full flex flex-col shadow-2xl">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E1D8] shrink-0">
+                  <span className="font-editorial text-xl">Filter Pieces</span>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close filters"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto px-6 py-5">
+                  {renderFilterSidebar(true)}
+                </div>
+                <div className="px-6 py-4 border-t border-[#E7E1D8] bg-white flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => clearAll(true)}
+                    className="flex-1 py-2.5 text-xs uppercase tracking-wider border border-[#E7E1D8] text-[#57534E]"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      commitUrlParams(new URLSearchParams(draftQueryString));
+                      setDrawerOpen(false);
+                    }}
+                    className="flex-1 py-2.5 text-xs uppercase tracking-wider text-white bg-[#2C1810]"
+                  >
+                    Apply Filters
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

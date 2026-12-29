@@ -9,7 +9,22 @@ import {
   createColumnHelper,
 } from "@tanstack/react-table";
 import { Plus, Pencil, Archive, Check, X, Upload, Star } from "lucide-react";
-import { buildCloudinaryUrl, formatINR, rupeesToPaise, paiseToRupees, slugify } from "@repo/utils";
+import {
+  BRIDAL_COLOR_FAMILIES,
+  BRIDAL_COLOR_TAXONOMY,
+  BRIDAL_EMBELLISHMENT_LEVELS,
+  BRIDAL_EMBROIDERY_TECHNIQUES,
+  BRIDAL_FABRICS,
+  BRIDAL_MOTIFS,
+  BRIDAL_OCCASIONS,
+  BRIDAL_STYLES,
+  buildCloudinaryUrl,
+  formatINR,
+  paiseToRupees,
+  resolveColorDefinition,
+  rupeesToPaise,
+  slugify,
+} from "@repo/utils";
 
 interface ProductRow {
   id: string;
@@ -109,6 +124,24 @@ export function ProductsManager({
   const [selectedCollections, setSelectedCollections] = useState<string[]>([]);
   const [colorAttr, setColorAttr] = useState("");
   const [fabricAttr, setFabricAttr] = useState("");
+  const [primaryColorFamily, setPrimaryColorFamily] = useState<string>(BRIDAL_COLOR_FAMILIES[0]);
+  const [primaryShade, setPrimaryShade] = useState("");
+  const [primaryColorHex, setPrimaryColorHex] = useState("#B21F28");
+  const [secondaryShade, setSecondaryShade] = useState("");
+  const [secondaryColorHex, setSecondaryColorHex] = useState("");
+  const [metallicAccent, setMetallicAccent] = useState("");
+  const [isDualTone, setIsDualTone] = useState(false);
+  const [isMulticolour, setIsMulticolour] = useState(false);
+  const [paletteTone, setPaletteTone] = useState("Jewel-Tone");
+  const [selectedFabrics, setSelectedFabrics] = useState<string[]>([]);
+  const [selectedCrafts, setSelectedCrafts] = useState<string[]>([]);
+  const [selectedOccasions, setSelectedOccasions] = useState<string[]>([]);
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+  const [selectedMotifs, setSelectedMotifs] = useState<string[]>([]);
+  const [embellishmentLevel, setEmbellishmentLevel] = useState<string>("Heavy");
+  const [silhouette, setSilhouette] = useState("");
+  const [isNewArrival, setIsNewArrival] = useState(false);
+  const [customizationAvailable, setCustomizationAvailable] = useState(true);
   const [modelUrl, setModelUrl] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
@@ -164,6 +197,24 @@ export function ProductsManager({
     setSelectedCollections([]);
     setColorAttr("");
     setFabricAttr("");
+    setPrimaryColorFamily(BRIDAL_COLOR_FAMILIES[0]);
+    setPrimaryShade("");
+    setPrimaryColorHex("#B21F28");
+    setSecondaryShade("");
+    setSecondaryColorHex("");
+    setMetallicAccent("");
+    setIsDualTone(false);
+    setIsMulticolour(false);
+    setPaletteTone("Jewel-Tone");
+    setSelectedFabrics([]);
+    setSelectedCrafts([]);
+    setSelectedOccasions(["Wedding"]);
+    setSelectedStyles(["Traditional"]);
+    setSelectedMotifs([]);
+    setEmbellishmentLevel("Heavy");
+    setSilhouette("");
+    setIsNewArrival(false);
+    setCustomizationAvailable(true);
     setModelUrl("");
     setIsActive(true);
     setIsFeatured(false);
@@ -182,6 +233,24 @@ export function ProductsManager({
     const { item } = (await res.json()) as {
       item: ProductRow & {
         attributes: Record<string, string>;
+        isNewArrival?: boolean;
+        primaryColorFamily?: string | null;
+        primaryShade?: string | null;
+        primaryColorHex?: string | null;
+        secondaryShade?: string | null;
+        secondaryColorHex?: string | null;
+        metallicAccent?: string | null;
+        isDualTone?: boolean;
+        isMulticolour?: boolean;
+        paletteTone?: string | null;
+        fabrics?: string[];
+        embroideryTechniques?: string[];
+        occasions?: string[];
+        styles?: string[];
+        motifs?: string[];
+        embellishmentLevel?: string | null;
+        silhouette?: string | null;
+        customizationAvailable?: boolean;
         seoTitle?: string | null;
         seoDescription?: string | null;
         model3d?: { modelUrl: string } | null;
@@ -208,6 +277,24 @@ export function ProductsManager({
     setSelectedCollections(item.collections.map((c) => c.collectionId));
     setColorAttr(item.attributes?.Color ?? "");
     setFabricAttr(item.attributes?.Fabric ?? "");
+    setPrimaryColorFamily(item.primaryColorFamily ?? BRIDAL_COLOR_FAMILIES[0]);
+    setPrimaryShade(item.primaryShade ?? item.attributes?.Color ?? "");
+    setPrimaryColorHex(item.primaryColorHex ?? "#B21F28");
+    setSecondaryShade(item.secondaryShade ?? "");
+    setSecondaryColorHex(item.secondaryColorHex ?? "");
+    setMetallicAccent(item.metallicAccent ?? "");
+    setIsDualTone(Boolean(item.isDualTone));
+    setIsMulticolour(Boolean(item.isMulticolour));
+    setPaletteTone(item.paletteTone ?? "Jewel-Tone");
+    setSelectedFabrics(item.fabrics ?? []);
+    setSelectedCrafts(item.embroideryTechniques ?? []);
+    setSelectedOccasions(item.occasions ?? []);
+    setSelectedStyles(item.styles ?? []);
+    setSelectedMotifs(item.motifs ?? []);
+    setEmbellishmentLevel(item.embellishmentLevel ?? "Heavy");
+    setSilhouette(item.silhouette ?? "");
+    setIsNewArrival(Boolean(item.isNewArrival));
+    setCustomizationAvailable(item.customizationAvailable ?? true);
     setModelUrl(item.model3d?.modelUrl ?? "");
     setIsActive(item.isActive);
     setIsFeatured(item.isFeatured);
@@ -332,11 +419,32 @@ export function ProductsManager({
         categoryId,
         collectionIds: selectedCollections,
         attributes: {
-          ...(colorAttr ? { Color: colorAttr } : {}),
-          ...(fabricAttr ? { Fabric: fabricAttr } : {}),
+          ...(colorAttr || primaryShade ? { Color: colorAttr || primaryShade } : {}),
+          ...(fabricAttr || selectedFabrics[0]
+            ? { Fabric: fabricAttr || selectedFabrics[0] }
+            : {}),
+          ...(selectedCrafts[0] ? { Craft: selectedCrafts.join(", ") } : {}),
         },
         isActive,
         isFeatured,
+        isNewArrival,
+        primaryColorFamily,
+        primaryShade: primaryShade || colorAttr || null,
+        primaryColorHex: primaryColorHex || null,
+        secondaryShade: secondaryShade || null,
+        secondaryColorHex: secondaryColorHex || null,
+        metallicAccent: metallicAccent || null,
+        isDualTone,
+        isMulticolour,
+        paletteTone,
+        fabrics: selectedFabrics,
+        embroideryTechniques: selectedCrafts,
+        occasions: selectedOccasions,
+        styles: selectedStyles,
+        motifs: selectedMotifs,
+        embellishmentLevel,
+        silhouette: silhouette || null,
+        customizationAvailable,
         seoTitle: seoTitle || null,
         seoDescription: seoDescription || null,
         variants: variants.map((v, idx) => ({
@@ -724,16 +832,22 @@ export function ProductsManager({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium mb-1">Color Attribute</label>
+                <label className="block text-xs font-medium mb-1">Color Display Label</label>
                 <input
                   value={colorAttr}
-                  onChange={(e) => setColorAttr(e.target.value)}
-                  placeholder="Crimson"
+                  onChange={(e) => {
+                    setColorAttr(e.target.value);
+                    const resolved = resolveColorDefinition(e.target.value);
+                    if (!primaryShade) setPrimaryShade(resolved.shadeName);
+                    setPrimaryColorFamily(resolved.colorFamily);
+                    setPrimaryColorHex(resolved.hexPrimary);
+                  }}
+                  placeholder="Sindoori Crimson"
                   className="w-full px-3 py-2 text-sm border rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">Fabric Attribute</label>
+                <label className="block text-xs font-medium mb-1">Primary Fabric Label</label>
                 <input
                   value={fabricAttr}
                   onChange={(e) => setFabricAttr(e.target.value)}
@@ -741,6 +855,189 @@ export function ProductsManager({
                   className="w-full px-3 py-2 text-sm border rounded-lg"
                 />
               </div>
+            </div>
+
+            <div className="border rounded-xl p-4 bg-slate-50/70 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Elasticsearch Discovery &amp; Fashion Attributes
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Primary Shade Preset</label>
+                  <select
+                    value={primaryShade}
+                    onChange={(e) => {
+                      const def = BRIDAL_COLOR_TAXONOMY.find(
+                        (d) => d.shadeName === e.target.value
+                      );
+                      setPrimaryShade(e.target.value);
+                      if (def) {
+                        setPrimaryColorFamily(def.colorFamily);
+                        setPrimaryColorHex(def.hexPrimary);
+                        setPaletteTone(def.paletteTone);
+                        setIsDualTone(def.isDualTone);
+                        setIsMulticolour(def.isMulticolour);
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  >
+                    <option value="">Select Shade...</option>
+                    {BRIDAL_COLOR_TAXONOMY.map((c) => (
+                      <option key={c.slug} value={c.shadeName}>
+                        {c.shadeName} ({c.colorFamily})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Colour Family</label>
+                  <select
+                    value={primaryColorFamily}
+                    onChange={(e) => setPrimaryColorFamily(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  >
+                    {BRIDAL_COLOR_FAMILIES.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Primary Swatch Hex</label>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-6 h-6 rounded-full border shrink-0"
+                      style={{ backgroundColor: primaryColorHex }}
+                    />
+                    <input
+                      value={primaryColorHex}
+                      onChange={(e) => setPrimaryColorHex(e.target.value)}
+                      className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Embellishment</label>
+                  <select
+                    value={embellishmentLevel}
+                    onChange={(e) => setEmbellishmentLevel(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  >
+                    {BRIDAL_EMBELLISHMENT_LEVELS.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Palette Tone</label>
+                  <select
+                    value={paletteTone}
+                    onChange={(e) => setPaletteTone(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  >
+                    {["Jewel-Tone", "Pastel", "Metallic", "Earthy", "Neutral"].map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Metallic Accent</label>
+                  <input
+                    value={metallicAccent}
+                    onChange={(e) => setMetallicAccent(e.target.value)}
+                    placeholder="Antique Gold"
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Silhouette</label>
+                  <input
+                    value={silhouette}
+                    onChange={(e) => setSilhouette(e.target.value)}
+                    placeholder="24-Kali Lehenga"
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 text-xs">
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={isNewArrival}
+                    onChange={(e) => setIsNewArrival(e.target.checked)}
+                  />
+                  New Arrival
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={customizationAvailable}
+                    onChange={(e) => setCustomizationAvailable(e.target.checked)}
+                  />
+                  Bespoke Customization
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={isDualTone}
+                    onChange={(e) => setIsDualTone(e.target.checked)}
+                  />
+                  Dual-Tone
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={isMulticolour}
+                    onChange={(e) => setIsMulticolour(e.target.checked)}
+                  />
+                  Multicolour / Ombré
+                </label>
+              </div>
+
+              {[
+                { label: "Fabrics", options: BRIDAL_FABRICS, state: selectedFabrics, setter: setSelectedFabrics },
+                { label: "Embroidery & Craftsmanship", options: BRIDAL_EMBROIDERY_TECHNIQUES, state: selectedCrafts, setter: setSelectedCrafts },
+                { label: "Occasions", options: BRIDAL_OCCASIONS, state: selectedOccasions, setter: setSelectedOccasions },
+                { label: "Styles", options: BRIDAL_STYLES, state: selectedStyles, setter: setSelectedStyles },
+                { label: "Motifs", options: BRIDAL_MOTIFS, state: selectedMotifs, setter: setSelectedMotifs },
+              ].map((group) => (
+                <div key={group.label}>
+                  <p className="text-[11px] font-medium text-slate-600 mb-1.5">{group.label}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.options.map((opt) => {
+                      const active = group.state.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() =>
+                            group.setter((prev) =>
+                              active ? prev.filter((x) => x !== opt) : [...prev, opt]
+                            )
+                          }
+                          className={`px-2 py-0.5 text-[11px] rounded border ${
+                            active
+                              ? "bg-[#2C1810] text-white border-[#2C1810]"
+                              : "bg-white text-slate-600 border-slate-300"
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div>

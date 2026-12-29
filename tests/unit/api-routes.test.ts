@@ -214,4 +214,73 @@ describe("Next.js API Route Handlers (client & admin)", () => {
     expect(goodPost.status).toBe(200);
     expect(await goodPost.json()).toMatchObject({ received: true, processedEvents: 1 });
   });
+
+  it("admin search routes enforce RBAC auth and support overview, reindex, synonyms & debug queries", async () => {
+    class MockUnauthorized extends Error {}
+    const requireSession = vi.fn().mockImplementation(async (hdrs: Headers) => {
+      if (hdrs.get("x-test-auth") !== "ok") {
+        throw new MockUnauthorized("Unauthorized");
+      }
+      return { id: "admin_1", email: "admin@yashibridal.in", name: "Admin", role: "SUPER_ADMIN" };
+    });
+
+    vi.doMock("@repo/auth", () => ({
+      UnauthorizedError: MockUnauthorized,
+      ForbiddenError: class extends Error {},
+      getAdminSession: vi.fn(),
+      requireAdminSession: requireSession,
+    }));
+
+    const overviewMock = vi.fn().mockResolvedValue({
+      engineState: { activeEngine: "postgres_fallback", dbActiveProductCount: 100 },
+      analytics: { totalSearches: 5, zeroResultCount: 0 },
+      recentJobs: [],
+    });
+    const rebuildMock = vi.fn().mockResolvedValue({ engine: "postgres_fallback", indexedCount: 100 });
+    const debugMock = vi.fn().mockResolvedValue({
+      query: "emerald",
+      engine: "postgres_fallback",
+      latencyMs: 9,
+      totalHits: 1,
+      hits: [],
+    });
+
+    vi.doMock("@repo/services", () => ({
+      getAdminSearchOverview: overviewMock,
+      listSearchColorDefinitions: vi.fn().mockResolvedValue([]),
+      listSearchSynonymRules: vi.fn().mockResolvedValue([]),
+      rebuildAllSearchIndices: rebuildMock,
+      retryFailedSearchSyncJobs: vi.fn(),
+      debugSearchRelevance: debugMock,
+    }));
+
+    const { GET: getOverview } = await import("../../admin/src/app/api/search/overview/route");
+    const unauth = await getOverview(new NextRequest("http://localhost:3001/api/search/overview"));
+    expect(unauth.status).toBe(401);
+
+    const authHeaders = { "x-test-auth": "ok" };
+    const okOverview = await getOverview(
+      new NextRequest("http://localhost:3001/api/search/overview", { headers: authHeaders })
+    );
+    expect(okOverview.status).toBe(200);
+    expect((await okOverview.json()).overview.engineState.dbActiveProductCount).toBe(100);
+
+    const { POST: postReindex } = await import("../../admin/src/app/api/search/reindex/route");
+    const reindexRes = await postReindex(
+      new NextRequest("http://localhost:3001/api/search/reindex", {
+        method: "POST",
+        headers: { ...authHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ action: "rebuild" }),
+      })
+    );
+    expect(reindexRes.status).toBe(200);
+    expect(rebuildMock).toHaveBeenCalledTimes(1);
+
+    const { GET: getDebug } = await import("../../admin/src/app/api/search/debug/route");
+    const debugRes = await getDebug(
+      new NextRequest("http://localhost:3001/api/search/debug?q=emerald", { headers: authHeaders })
+    );
+    expect(debugRes.status).toBe(200);
+    expect(debugMock).toHaveBeenCalledWith("emerald");
+  });
 });
