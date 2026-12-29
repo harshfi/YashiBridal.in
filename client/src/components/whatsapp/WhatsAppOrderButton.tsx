@@ -17,6 +17,7 @@ interface WhatsAppOrderButtonProps {
   variantLabel?: string | null;
   quantity: number;
   unitPricePaise: number;
+  productImageUrl?: string | null;
   introTemplate?: string;
   mode?: "order" | "question";
   className?: string;
@@ -31,6 +32,7 @@ export function WhatsAppOrderButton({
   variantLabel,
   quantity,
   unitPricePaise,
+  productImageUrl,
   introTemplate,
   mode = "order",
   className = "",
@@ -40,10 +42,16 @@ export function WhatsAppOrderButton({
       ? window.location.origin
       : process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const productUrl = `${baseUrl}/products/${productSlug}`;
+  const trimmedPhoto = productImageUrl?.trim();
+  const resolvedPhotoUrl = trimmedPhoto
+    ? trimmedPhoto.startsWith("http")
+      ? trimmedPhoto
+      : `${baseUrl}${trimmedPhoto.startsWith("/") ? "" : "/"}${trimmedPhoto}`
+    : null;
 
   const message =
     mode === "question"
-      ? `Hello! I have a question about ${productName}${variantLabel ? ` (${variantLabel})` : ""}.\n\nProduct Link:\n${productUrl}`
+      ? `Hello! I have a question about ${productName}${variantLabel ? ` (${variantLabel})` : ""}.\n\nProduct Link:\n${productUrl}${resolvedPhotoUrl ? `\n\nProduct Photo:\n${resolvedPhotoUrl}` : ""}`
       : buildProductEnquiryMessage({
           intro: introTemplate,
           productName,
@@ -52,6 +60,7 @@ export function WhatsAppOrderButton({
           quantity,
           unitPricePaise,
           productUrl,
+          productImageUrl: resolvedPhotoUrl,
         });
 
   const href = safeCreateWhatsAppLink(whatsappNumber, message);

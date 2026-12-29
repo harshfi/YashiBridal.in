@@ -160,6 +160,8 @@ async function main() {
   await prisma.storeSettings.updateMany({
     where: { id: "default" },
     data: {
+      whatsappEnquiryNumber: "+919907004089",
+      businessPhone: "+91 99070 04089",
       heroImageUrl: heroImage.secure_url,
       ...(logoImage ? { logoUrl: logoImage.secure_url } : {}),
     },

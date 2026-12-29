@@ -93,8 +93,8 @@ describe("@repo/utils: WhatsApp enquiry & wa.me links", () => {
     );
   });
 
-  it("clamps quantity >= 1 and omits optional SKU/variant when empty", () => {
-    const message = buildProductEnquiryMessage({
+  it("clamps quantity >= 1, omits optional SKU/variant when empty, and embeds product photo when provided", () => {
+    const messageWithoutPhoto = buildProductEnquiryMessage({
       intro: "Custom Atelier Greeting",
       productName: "Noor Gown",
       quantity: 0,
@@ -102,11 +102,23 @@ describe("@repo/utils: WhatsApp enquiry & wa.me links", () => {
       productUrl: "https://example.com/products/noor",
     });
 
-    expect(message).toContain("Custom Atelier Greeting");
-    expect(message).toContain("Quantity: 1");
-    expect(message).toContain("Indicative Total: ₹92,000");
-    expect(message).not.toContain("Product Code:");
-    expect(message).not.toContain("Selected Option:");
+    expect(messageWithoutPhoto).toContain("Custom Atelier Greeting");
+    expect(messageWithoutPhoto).toContain("Quantity: 1");
+    expect(messageWithoutPhoto).toContain("Indicative Total: ₹92,000");
+    expect(messageWithoutPhoto).not.toContain("Product Code:");
+    expect(messageWithoutPhoto).not.toContain("Selected Option:");
+    expect(messageWithoutPhoto).not.toContain("Product Photo:");
+
+    const messageWithPhoto = buildProductEnquiryMessage({
+      productName: "Noor Gown",
+      quantity: 1,
+      unitPricePaise: 9200000,
+      productUrl: "https://example.com/products/noor",
+      productImageUrl: "https://res.cloudinary.com/demo/image/upload/v1/noor.jpg",
+    });
+    expect(messageWithPhoto).toContain(
+      "Product Photo:\nhttps://res.cloudinary.com/demo/image/upload/v1/noor.jpg"
+    );
   });
 });
 

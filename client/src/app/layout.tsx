@@ -99,7 +99,7 @@ export default async function RootLayout({
             settings?.announcementBarText ??
             "New Bridal Couture 2026 — Direct Atelier Enquiries on WhatsApp"
           }
-          whatsappNumber={settings?.whatsappEnquiryNumber ?? "+919800000000"}
+          whatsappNumber={settings?.whatsappEnquiryNumber ?? "+919907004089"}
           categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
           collections={collections.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
         />
@@ -111,8 +111,8 @@ export default async function RootLayout({
           brandTagline={
             settings?.brandTagline ?? "Handcrafted Bridal Couture & Trousseau Atelier"
           }
-          whatsappNumber={settings?.whatsappEnquiryNumber ?? "+919800000000"}
-          businessPhone={settings?.businessPhone ?? "+91 98000 00000"}
+          whatsappNumber={settings?.whatsappEnquiryNumber ?? "+919907004089"}
+          businessPhone={settings?.businessPhone ?? "+91 99070 04089"}
           businessEmail={settings?.businessEmail ?? "atelier@yashibridal.example.com"}
           businessAddress={settings?.businessAddress ?? ""}
           businessHours={settings?.businessHours ?? ""}
