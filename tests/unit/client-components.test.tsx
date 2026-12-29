@@ -145,8 +145,8 @@ describe("Client UI Components: Route Transitions & Skeleton Loaders", () => {
   });
 });
 
-describe("Client UI Components: First-Visit Homepage Entrance (0-900ms)", () => {
-  it("plays once per browser session on `/`, skips inner navigation, and respects reduced motion", () => {
+describe("Client UI Components: First-Visit Homepage Entrance (0-1200ms)", () => {
+  it("plays once per browser session on `/`, skips inner navigation, stays <= 1.5s, and respects reduced motion", () => {
     const store = new Map<string, string>();
     const fakeStorage = {
       getItem: (k: string) => store.get(k) ?? null,
@@ -155,7 +155,8 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-900ms)", () => 
       },
     };
 
-    expect(ENTRANCE_DURATION_MS).toBeLessThanOrEqual(900);
+    expect(ENTRANCE_DURATION_MS).toBeGreaterThanOrEqual(1000);
+    expect(ENTRANCE_DURATION_MS).toBeLessThanOrEqual(1500);
     expect(ENTRANCE_INLINE_SCRIPT).toContain(HOMEPAGE_ENTRANCE_KEY);
     expect(ENTRANCE_INLINE_SCRIPT).toContain("prefers-reduced-motion: reduce");
 
@@ -175,7 +176,7 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-900ms)", () => 
     ).toBe(false);
   });
 
-  it("renders non-blocking HomepageEntrance curtain with brand identity", () => {
+  it("renders non-blocking bespoke HomepageEntrance SVG layers, circular portal mask, and handwritten signature", () => {
     const { container } = render(
       <HomepageEntrance
         brandName="Yashi Bridal"
@@ -187,6 +188,10 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-900ms)", () => 
     expect(curtain.className).toContain("pointer-events-none");
     expect(curtain.className).toContain("yb-entrance-curtain");
     expect(screen.getByText("Yashi Bridal")).toBeInTheDocument();
+    expect(container.querySelector(".yb-portal-hole")).toBeInTheDocument();
+    expect(container.querySelector(".yb-ring-outer")).toBeInTheDocument();
+    expect(container.querySelector(".yb-ring-mid")).toBeInTheDocument();
+    expect(container.querySelector(".yb-underline-stroke")).toBeInTheDocument();
   });
 
   it("SiteHeader closes Categories when Collections is hovered/focused so dropdowns never overlap", () => {

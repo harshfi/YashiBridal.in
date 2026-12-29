@@ -1,5 +1,5 @@
 export const HOMEPAGE_ENTRANCE_KEY = "yb_home_entrance_v1";
-export const ENTRANCE_DURATION_MS = 900;
+export const ENTRANCE_DURATION_MS = 1200;
 
 export interface MinimalStorage {
   getItem: (key: string) => string | null;
