@@ -48,6 +48,10 @@ body {
   font-family: var(--font-display);
 }
 
+.font-signature {
+  font-family: var(--font-script), var(--font-display), cursive;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -194,7 +198,7 @@ body {
 }
 
 /* =========================================================================
-   First-Visit Homepage Entrance Sequence (0ms - 900ms total, pure GPU CSS)
+   Bespoke First-Visit Luxury Brand Film Entrance (0ms - 1200ms total, SVG + GPU CSS)
    Active ONLY when synchronous pre-paint check sets html[data-yb-entrance="active"]
    ========================================================================= */
 
@@ -202,10 +206,92 @@ body {
   display: none;
 }
 
-@keyframes ybLogoReveal {
+/* Layer 1: Concentric SVG Stroke Draw & Subtle Couture Rotation */
+@keyframes ybStrokeDraw {
   0% {
+    stroke-dashoffset: 100;
     opacity: 0.15;
-    transform: scale(0.95);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes ybRingOrbitSlow {
+  0% {
+    transform: rotate(-18deg) scale(0.92);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(10deg) scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes ybRingCounterSlow {
+  0% {
+    transform: rotate(14deg) scale(0.9);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-12deg) scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes ybRingsExit {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) scale(1.85);
+    opacity: 0;
+  }
+}
+
+/* Layer 2: Real-Time Handwritten Calligraphy Mask & Flourish */
+@keyframes ybHandwriteSweep {
+  0% {
+    clip-path: inset(-18% 100% -22% 0);
+    opacity: 0.25;
+    transform: translate3d(-8px, 4px, 0);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-18% -6% -22% 0);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ybSignatureExit {
+  0% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06) translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes ybCrestAppear {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
   }
   100% {
     opacity: 1;
@@ -213,14 +299,74 @@ body {
   }
 }
 
-@keyframes ybCurtainReveal {
+@keyframes ybAtelierTagAppear {
   0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+    letter-spacing: 0.5em;
+  }
+  100% {
     opacity: 1;
-    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+    letter-spacing: 0.38em;
+  }
+}
+
+/* Layer 3: Asymmetrical Curved Couture Depth Layers (masked inside dark canvas) */
+@keyframes ybArcTopRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(48px, -48px, 0) scale(0.84);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0.85;
+    transform: translate3d(18px, -18px, 0) scale(1.08);
+  }
+}
+
+@keyframes ybArcBottomLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-48px, 48px, 0) scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0.85;
+    transform: translate3d(-18px, 18px, 0) scale(1.08);
+  }
+}
+
+/* Layer 4: Expanding Central Circular Mask Aperture (680ms - 1180ms) */
+@keyframes ybCircularPortalOpen {
+  0% {
+    transform: scale(0.001);
+  }
+  100% {
+    transform: scale(10.5);
+  }
+}
+
+@keyframes ybPortalRimExpand {
+  0% {
+    opacity: 0;
+    transform: scale(0.001);
+  }
+  12% {
+    opacity: 0.92;
+  }
+  82% {
+    opacity: 0.45;
   }
   100% {
     opacity: 0;
-    clip-path: inset(0 0 100% 0);
+    transform: scale(10.5);
   }
 }
 
@@ -238,7 +384,7 @@ body {
 @keyframes ybHeroMediaDepth {
   0% {
     opacity: 0;
-    transform: scale(1.065);
+    transform: scale(1.07);
   }
   100% {
     opacity: 1;
@@ -249,7 +395,7 @@ body {
 @keyframes ybNavFadeSlide {
   0% {
     opacity: 0;
-    transform: translate3d(0, -8px, 0);
+    transform: translate3d(0, -10px, 0);
   }
   100% {
     opacity: 1;
@@ -275,48 +421,131 @@ html[data-yb-entrance="active"] .animate-route-enter {
   opacity: 1;
 }
 
-/* 0-200ms Brand Logo + 200-450ms Curtain Reveal */
 html[data-yb-entrance="active"] .yb-entrance-curtain {
-  display: flex;
-  animation: ybCurtainReveal 250ms cubic-bezier(0.77, 0, 0.175, 1) 200ms both;
-  will-change: clip-path, opacity;
+  display: block;
 }
 
-html[data-yb-entrance="active"] .yb-entrance-logo {
-  animation: ybLogoReveal 200ms cubic-bezier(0.23, 1, 0.32, 1) 0ms both;
+/* Layer 1: Atmospheric concentric SVG rings (0-240ms draw, continuous subtle orbit, exit 700-1150ms) */
+html[data-yb-entrance="active"] .yb-rings-stage {
+  animation: ybRingsExit 450ms cubic-bezier(0.76, 0, 0.24, 1) 700ms both;
   will-change: transform, opacity;
 }
 
-/* 350-650ms Hero Heading Staggered Upward Reveal */
+html[data-yb-entrance="active"] .yb-ring-outer {
+  stroke-dasharray: 100;
+  animation: ybStrokeDraw 240ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+html[data-yb-entrance="active"] .yb-ring-mid-rotator {
+  transform-box: view-box;
+  transform-origin: 500px 500px;
+  animation: ybRingOrbitSlow 1000ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both;
+  will-change: transform, opacity;
+}
+
+html[data-yb-entrance="active"] .yb-ring-inner-rotator {
+  transform-box: view-box;
+  transform-origin: 500px 500px;
+  animation: ybRingCounterSlow 1000ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+  will-change: transform, opacity;
+}
+
+html[data-yb-entrance="active"] .yb-ring-inner {
+  stroke-dasharray: 100;
+  animation: ybStrokeDraw 260ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
+}
+
+html[data-yb-entrance="active"] .yb-ring-aperture {
+  stroke-dasharray: 100;
+  animation: ybStrokeDraw 300ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+/* Layer 2: Handwritten signature choreography (140-620ms) & crisp dissolve before portal break (630-750ms) */
+html[data-yb-entrance="active"] .yb-entrance-signature {
+  animation: ybSignatureExit 130ms cubic-bezier(0.4, 0, 1, 1) 630ms both;
+  will-change: transform, opacity;
+}
+
+html[data-yb-entrance="active"] .yb-signature-crest {
+  animation: ybCrestAppear 200ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+}
+
+html[data-yb-entrance="active"] .yb-handwritten-reveal {
+  animation: ybHandwriteSweep 420ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+  will-change: clip-path, transform, opacity;
+}
+
+html[data-yb-entrance="active"] .yb-underline-stroke {
+  stroke-dasharray: 100;
+  animation: ybStrokeDraw 270ms cubic-bezier(0.22, 1, 0.36, 1) 330ms both;
+}
+
+html[data-yb-entrance="active"] .yb-underline-dot {
+  animation: ybCrestAppear 130ms cubic-bezier(0.22, 1, 0.36, 1) 540ms both;
+}
+
+html[data-yb-entrance="active"] .yb-signature-atelier {
+  animation: ybAtelierTagAppear 240ms cubic-bezier(0.22, 1, 0.36, 1) 390ms both;
+}
+
+/* Layer 3: Asymmetrical curved geometric depth (340-1150ms, cleanly masked inside portal) */
+html[data-yb-entrance="active"] .yb-geo-arc-tr {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ybArcTopRight 800ms cubic-bezier(0.22, 1, 0.36, 1) 340ms both;
+  will-change: transform, opacity;
+}
+
+html[data-yb-entrance="active"] .yb-geo-arc-bl {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ybArcBottomLeft 800ms cubic-bezier(0.22, 1, 0.36, 1) 370ms both;
+  will-change: transform, opacity;
+}
+
+/* Layer 4: Central expanding circular portal aperture & luminous rim (680-1180ms) */
+html[data-yb-entrance="active"] .yb-portal-hole {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.001);
+  animation: ybCircularPortalOpen 500ms cubic-bezier(0.62, 0, 0.22, 1) 680ms both;
+  will-change: transform;
+}
+
+html[data-yb-entrance="active"] .yb-portal-rim {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.001);
+  animation: ybPortalRimExpand 500ms cubic-bezier(0.62, 0, 0.22, 1) 680ms both;
+  will-change: transform, opacity;
+}
+
+/* Layer 4 Coordinated Homepage Elements (unfolding seamlessly behind opening portal) */
+html[data-yb-entrance="active"] .yb-hero-media {
+  animation: ybHeroMediaDepth 420ms cubic-bezier(0.22, 1, 0.36, 1) 700ms both;
+  will-change: transform, opacity;
+}
+
+html[data-yb-entrance="active"] .yb-entrance-nav {
+  animation: ybNavFadeSlide 340ms cubic-bezier(0.22, 1, 0.36, 1) 720ms both;
+  will-change: transform, opacity;
+}
+
 html[data-yb-entrance="active"] .yb-hero-eyebrow {
-  animation: ybSupportFadeUp 220ms cubic-bezier(0.23, 1, 0.32, 1) 350ms both;
+  animation: ybSupportFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) 740ms both;
 }
 
 html[data-yb-entrance="active"] .yb-hero-word {
-  animation: ybTextMaskUp 210ms cubic-bezier(0.23, 1, 0.32, 1) var(--yb-word-delay, 380ms) both;
-  will-change: transform, opacity;
-}
-
-/* 450-750ms Hero Imagery Gentle Zoom-Out & Fade-In */
-html[data-yb-entrance="active"] .yb-hero-media {
-  animation: ybHeroMediaDepth 300ms cubic-bezier(0.23, 1, 0.32, 1) 450ms both;
-  will-change: transform, opacity;
-}
-
-/* 600-900ms Navigation, Supporting Description & Primary CTAs */
-html[data-yb-entrance="active"] .yb-entrance-nav {
-  animation: ybNavFadeSlide 260ms cubic-bezier(0.23, 1, 0.32, 1) 600ms both;
+  animation: ybTextMaskUp 260ms cubic-bezier(0.22, 1, 0.36, 1) var(--yb-word-delay, 760ms) both;
   will-change: transform, opacity;
 }
 
 html[data-yb-entrance="active"] .yb-hero-support {
-  animation: ybSupportFadeUp 240ms cubic-bezier(0.23, 1, 0.32, 1) 610ms both;
-  will-change: transform, opacity;
+  animation: ybSupportFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) 850ms both;
 }
 
 html[data-yb-entrance="active"] .yb-hero-actions {
-  animation: ybSupportFadeUp 250ms cubic-bezier(0.23, 1, 0.32, 1) 650ms both;
-  will-change: transform, opacity;
+  animation: ybSupportFadeUp 280ms cubic-bezier(0.22, 1, 0.36, 1) 880ms both;
 }
 
 :focus-visible {

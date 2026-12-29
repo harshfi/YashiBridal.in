@@ -92,7 +92,7 @@ export function HeroSection({
                     className="inline-block yb-hero-word"
                     style={
                       {
-                        "--yb-word-delay": `${360 + Math.min(idx, 4) * 28}ms`,
+                        "--yb-word-delay": `${760 + Math.min(idx, 4) * 26}ms`,
                       } as React.CSSProperties
                     }
                   >
