@@ -9,6 +9,13 @@ export const clientEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(""),
   REVALIDATION_SECRET: z.string().optional().default(""),
+  ELASTICSEARCH_URL: nonEmptyUrl.default(""),
+  ELASTICSEARCH_CLOUD_ID: z.string().optional().default(""),
+  ELASTICSEARCH_API_KEY: z.string().optional().default(""),
+  ELASTICSEARCH_USERNAME: z.string().optional().default(""),
+  ELASTICSEARCH_PASSWORD: z.string().optional().default(""),
+  ELASTICSEARCH_INDEX_PREFIX: z.string().default("yashi_products"),
+  ELASTICSEARCH_TIMEOUT_MS: z.coerce.number().int().min(300).max(15000).default(2500),
   ANALYTICS_ENABLED: z
     .string()
     .optional()
@@ -27,6 +34,13 @@ export const adminEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3001"),
   STOREFRONT_URL: nonEmptyUrl.default("http://localhost:3000"),
   REVALIDATION_SECRET: z.string().optional().default(""),
+  ELASTICSEARCH_URL: nonEmptyUrl.default(""),
+  ELASTICSEARCH_CLOUD_ID: z.string().optional().default(""),
+  ELASTICSEARCH_API_KEY: z.string().optional().default(""),
+  ELASTICSEARCH_USERNAME: z.string().optional().default(""),
+  ELASTICSEARCH_PASSWORD: z.string().optional().default(""),
+  ELASTICSEARCH_INDEX_PREFIX: z.string().default("yashi_products"),
+  ELASTICSEARCH_TIMEOUT_MS: z.coerce.number().int().min(300).max(15000).default(2500),
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(""),
   CLOUDINARY_API_KEY: z.string().optional().default(""),
   CLOUDINARY_API_SECRET: z.string().optional().default(""),

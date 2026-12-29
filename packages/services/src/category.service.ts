@@ -3,6 +3,7 @@ import { STOREFRONT_CACHE_TAGS } from "@repo/config";
 import { triggerStorefrontRevalidation } from "@repo/integrations/revalidation";
 import { createCategorySchema, updateCategorySchema } from "@repo/validators";
 import { recordAuditLog } from "./audit.service";
+import { syncCategoryOrCollectionProducts } from "./search-sync.service";
 
 export async function listPublicCategories() {
   return prisma.category.findMany({
@@ -74,6 +75,8 @@ export async function updateCategory(
     resourceId: category.id,
     metadata: { name: category.name, slug: category.slug },
   });
+
+  await syncCategoryOrCollectionProducts("CATEGORY", category.id);
 
   await triggerStorefrontRevalidation({
     tags: [STOREFRONT_CACHE_TAGS.CATEGORIES, STOREFRONT_CACHE_TAGS.HOMEPAGE],

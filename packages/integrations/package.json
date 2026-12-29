@@ -9,9 +9,11 @@
     ".": "./src/index.ts",
     "./cloudinary": "./src/cloudinary.ts",
     "./whatsapp": "./src/whatsapp.ts",
-    "./revalidation": "./src/revalidation.ts"
+    "./revalidation": "./src/revalidation.ts",
+    "./elasticsearch": "./src/elasticsearch.ts"
   },
   "dependencies": {
+    "@elastic/elasticsearch": "^9.6.1",
     "@repo/config": "workspace:*",
     "@repo/types": "workspace:*",
     "@repo/utils": "workspace:*",

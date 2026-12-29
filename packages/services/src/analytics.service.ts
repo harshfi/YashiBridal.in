@@ -12,6 +12,8 @@ export async function recordAnalyticsEvent(rawInput: unknown) {
       collectionId: data.collectionId ?? null,
       campaignId: data.campaignId ?? null,
       searchQuery: data.searchQuery ?? null,
+      searchResultCount: data.searchResultCount ?? null,
+      searchEngine: data.searchEngine ?? null,
       path: data.path ?? null,
       utmSource: data.utmSource ?? null,
       utmCampaign: data.utmCampaign ?? null,

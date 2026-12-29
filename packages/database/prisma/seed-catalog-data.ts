@@ -37,6 +37,27 @@ export interface SeedProductSpec {
     Fabric: string;
     Craft: string;
   };
+  primaryColorFamily: string;
+  primaryShade: string;
+  primaryColorHex: string;
+  secondaryShade: string | null;
+  secondaryColorHex: string | null;
+  metallicAccent: string | null;
+  isDualTone: boolean;
+  isMulticolour: boolean;
+  paletteTone: string;
+  fabrics: string[];
+  embroideryTechniques: string[];
+  occasions: string[];
+  styles: string[];
+  motifs: string[];
+  embellishmentLevel: "Heavy" | "Medium" | "Lightweight";
+  silhouette: string;
+  neckline: string | null;
+  sleeveStyle: string | null;
+  borderStyle: string | null;
+  customizationAvailable: boolean;
+  searchPopularityScore: number;
   specifications: Record<string, string>;
   images: Array<{
     cloudinaryPublicId: string;
@@ -1777,6 +1798,228 @@ const CATALOG_BLUEPRINT: Record<string, CategorySeedItem[]> = {
   ],
 };
 
+import { resolveColorDefinition } from "@repo/utils";
+
+function deriveFactualDiscoveryFields(params: {
+  item: {
+    name: string;
+    hook: string;
+    color: string;
+    altColor: string;
+    fabric: string;
+    craft: string;
+    cols: string[];
+  };
+  catSlug: string;
+  catName: string;
+  priceINR: number;
+  isFeatured: boolean;
+  idx: number;
+}) {
+  const { item, catSlug, priceINR, isFeatured, idx } = params;
+  const textBlob = `${item.name} ${item.hook} ${item.fabric} ${item.craft} ${item.color} ${item.cols.join(" ")}`.toLowerCase();
+
+  const colorDef = resolveColorDefinition(item.color);
+  const altColorDef = resolveColorDefinition(item.altColor);
+  const isDualTone =
+    colorDef.isDualTone ||
+    textBlob.includes("dual-tone") ||
+    textBlob.includes("dual tone") ||
+    textBlob.includes(" and gold") ||
+    textBlob.includes("&");
+  const isMulticolour =
+    colorDef.isMulticolour ||
+    textBlob.includes("multicolour") ||
+    textBlob.includes("navratna") ||
+    textBlob.includes("ombre") ||
+    textBlob.includes("ombré");
+
+  const metallicAccent =
+    textBlob.includes("rose gold")
+      ? "Rose Gold"
+      : textBlob.includes("antique gold") || textBlob.includes("zari") || textBlob.includes("zardozi") || textBlob.includes("gold")
+        ? "Antique Gold"
+        : textBlob.includes("silver") || textBlob.includes("mirror") || textBlob.includes("crystal")
+          ? "Silver"
+          : textBlob.includes("copper")
+            ? "Copper"
+            : textBlob.includes("bronze")
+              ? "Bronze"
+              : null;
+
+  // Factual fabrics extracted only from the item's actual fabric & description
+  const fabrics = new Set<string>();
+  const FABRIC_MAP: Array<[RegExp, string]> = [
+    [/raw silk/i, "Raw Silk"],
+    [/banarasi/i, "Banarasi Silk"],
+    [/katan silk|katan/i, "Katan Silk"],
+    [/velvet/i, "Velvet"],
+    [/organza/i, "Organza"],
+    [/georgette/i, "Georgette"],
+    [/chiffon/i, "Chiffon"],
+    [/net|tulle/i, "Net"],
+    [/satin/i, "Satin"],
+    [/brocade/i, "Brocade"],
+    [/tissue/i, "Tissue Silk"],
+    [/cotton silk/i, "Cotton Silk"],
+    [/chanderi/i, "Chanderi Silk"],
+    [/kanjivaram|kanjeevaram/i, "Kanjivaram Silk"],
+    [/mulberry/i, "Mulberry Silk"],
+    [/crepe/i, "Crepe Silk"],
+    [/silk/i, "Pure Silk"],
+  ];
+  for (const [re, label] of FABRIC_MAP) {
+    if (re.test(`${item.fabric} ${item.hook} ${item.name}`)) fabrics.add(label);
+  }
+  if (fabrics.size === 0) fabrics.add("Pure Silk");
+
+  // Factual embroidery & craftsmanship techniques from item.craft & description
+  const crafts = new Set<string>();
+  const CRAFT_MAP: Array<[RegExp, string]> = [
+    [/zardozi/i, "Zardozi"],
+    [/\bzari\b/i, "Zari"],
+    [/gota patti/i, "Gota Patti"],
+    [/chikankari/i, "Chikankari"],
+    [/\baari\b/i, "Aari"],
+    [/dabka/i, "Dabka"],
+    [/kundan/i, "Kundan"],
+    [/mirror/i, "Mirror Work"],
+    [/sequin/i, "Sequins"],
+    [/pearl|moti/i, "Pearls"],
+    [/resham/i, "Resham"],
+    [/cutdana/i, "Cutdana"],
+    [/thread/i, "Threadwork"],
+    [/stone|crystal/i, "Stonework"],
+    [/hand-embroider|handloom|hand/i, "Hand Embroidery"],
+    [/kadhua/i, "Kadhua"],
+    [/meenakari/i, "Meenakari"],
+    [/bandhani/i, "Bandhani"],
+    [/nakshi/i, "Nakshi"],
+  ];
+  for (const [re, label] of CRAFT_MAP) {
+    if (re.test(`${item.craft} ${item.hook} ${item.name}`)) crafts.add(label);
+  }
+  if (crafts.size === 0) crafts.add("Hand Embroidery");
+
+  // Factual occasions matching garment category & motifs
+  const occasions = new Set<string>();
+  if (catSlug === "bridal-lehengas" || catSlug === "heritage-dupattas") {
+    occasions.add("Wedding");
+    occasions.add("Trousseau");
+  }
+  if (catSlug === "banarasi-sarees" || catSlug === "kanjivaram-sarees") {
+    occasions.add("Wedding");
+    occasions.add("Festive Wear");
+    occasions.add("Trousseau");
+  }
+  if (catSlug === "reception-gowns" || catSlug === "indo-western-drapes") {
+    occasions.add("Reception");
+    occasions.add("Cocktail");
+    occasions.add("Engagement");
+  }
+  if (catSlug === "trousseau-anarkalis" || catSlug === "silk-sharara-sets") {
+    occasions.add("Engagement");
+    occasions.add("Sangeet");
+    occasions.add("Festive Wear");
+  }
+  if (catSlug === "bridal-blouses-capes") {
+    occasions.add("Wedding");
+    occasions.add("Sangeet");
+    occasions.add("Cocktail");
+  }
+  if (item.cols.includes("mehendi-sangeet-hues")) {
+    occasions.add("Mehendi");
+    occasions.add("Sangeet");
+  }
+  if (
+    colorDef.slug === "haldi-ochre" ||
+    textBlob.includes("haldi") ||
+    textBlob.includes("mustard") ||
+    textBlob.includes("marigold")
+  ) {
+    occasions.add("Haldi");
+  }
+  if (textBlob.includes("destination") || fabrics.has("Organza") || fabrics.has("Chiffon")) {
+    occasions.add("Destination Wedding");
+  }
+
+  // Factual styles & motifs
+  const styles = new Set<string>();
+  if (textBlob.includes("royal") || textBlob.includes("maharani") || textBlob.includes("rajwada") || priceINR >= 95000) {
+    styles.add("Royal");
+  }
+  if (textBlob.includes("regal") || textBlob.includes("nizam") || priceINR >= 110000) {
+    styles.add("Regal");
+  }
+  if (textBlob.includes("heritage") || textBlob.includes("kadhua") || textBlob.includes("temple") || catSlug === "banarasi-sarees" || catSlug === "kanjivaram-sarees") {
+    styles.add("Heritage");
+    styles.add("Traditional");
+  }
+  if (textBlob.includes("mughal") || textBlob.includes("jharokha") || textBlob.includes("architectural")) {
+    styles.add("Mughal-Inspired");
+  }
+  if (catSlug === "reception-gowns" || catSlug === "indo-western-drapes") {
+    styles.add("Contemporary");
+  }
+  if (textBlob.includes("minimal") || textBlob.includes("sheer") || priceINR <= 35000) {
+    styles.add("Minimalist");
+  }
+  if (styles.size === 0) styles.add("Traditional");
+
+  const motifs = new Set<string>();
+  if (textBlob.includes("floral") || textBlob.includes("gulab") || textBlob.includes("lotus") || textBlob.includes("botanical")) motifs.add("Floral");
+  if (textBlob.includes("paisley") || textBlob.includes("ambi")) motifs.add("Paisley");
+  if (textBlob.includes("geometric") || textBlob.includes("chevron") || textBlob.includes("jaali")) motifs.add("Geometric");
+  if (textBlob.includes("architectural") || textBlob.includes("jharokha")) motifs.add("Architectural");
+  if (textBlob.includes("scallop")) motifs.add("Scalloped");
+  if (textBlob.includes("booti") || textBlob.includes("buti")) motifs.add("Booti");
+  if (motifs.size === 0) motifs.add("Traditional");
+
+  const embellishmentLevel: "Heavy" | "Medium" | "Lightweight" =
+    priceINR >= 85000 || crafts.has("Zardozi") || crafts.has("Dabka")
+      ? "Heavy"
+      : priceINR <= 38000 || fabrics.has("Organza") || fabrics.has("Chiffon")
+        ? "Lightweight"
+        : "Medium";
+
+  const silhouetteMap: Record<string, string> = {
+    "bridal-lehengas": "24-Kali Bridal Lehenga",
+    "banarasi-sarees": "6.4m Handloom Drape",
+    "reception-gowns": "Floor-Length Couture Gown",
+    "trousseau-anarkalis": "Flared Floor Anarkali",
+    "heritage-dupattas": "Bridal Veil & Odhni",
+    "silk-sharara-sets": "Wide-Leg Sharara Ensemble",
+    "indo-western-drapes": "Pre-Draped Couture Silhouette",
+    "sangeet-mehendi-edits": "Pre-Stitched Movement Lehenga",
+    "kanjivaram-sarees": "Classic Zari Border Saree",
+    "bridal-blouses-capes": "Tailored Couture Choli & Cape",
+  };
+
+  return {
+    primaryColorFamily: colorDef.colorFamily,
+    primaryShade: colorDef.shadeName,
+    primaryColorHex: colorDef.hexPrimary,
+    secondaryShade: isDualTone ? item.altColor || altColorDef.shadeName : null,
+    secondaryColorHex: colorDef.hexSecondary ?? (isDualTone ? altColorDef.hexPrimary : null),
+    metallicAccent,
+    isDualTone,
+    isMulticolour,
+    paletteTone: colorDef.paletteTone,
+    fabrics: Array.from(fabrics),
+    embroideryTechniques: Array.from(crafts),
+    occasions: Array.from(occasions),
+    styles: Array.from(styles),
+    motifs: Array.from(motifs),
+    embellishmentLevel,
+    silhouette: silhouetteMap[catSlug] ?? "Bespoke Couture Silhouette",
+    neckline: catSlug.includes("saree") || catSlug.includes("dupatta") ? null : idx % 2 === 0 ? "Sweetheart" : "Jewel Boat Neck",
+    sleeveStyle: catSlug.includes("saree") || catSlug.includes("dupatta") ? null : idx % 3 === 0 ? "Full Embellished" : "Elbow Heritage Sleeve",
+    borderStyle: textBlob.includes("scallop") ? "Scalloped Zari Border" : "Hand-Finished Zari Border",
+    customizationAvailable: true,
+    searchPopularityScore: isFeatured ? 35 - idx * 3 : Math.max(4, 18 - idx),
+  };
+}
+
 function buildRoundedOriginalPrice(basePricePaise: number, factorNumerator: number): number {
   const raw = Math.round((basePricePaise * factorNumerator) / 100);
   // Round to nearest ₹500 (50,000 paise) for clean retail pricing
@@ -1929,6 +2172,15 @@ export function buildDemoCatalog100(referenceNow = new Date()): SeedProductSpec[
 
       const fullDescription = `${item.hook} Crafted exclusively by Yashi Bridal's master artisans in ${item.fabric} with authentic ${item.craft} work, finished in ${item.color} tones with breathable pure lining and bespoke sizing support through our WhatsApp concierge.`;
 
+      const discoveryMeta = deriveFactualDiscoveryFields({
+        item,
+        catSlug: cat.slug,
+        catName: cat.name,
+        priceINR: item.priceINR,
+        isFeatured,
+        idx,
+      });
+
       result.push({
         slug: item.slug,
         name: item.name,
@@ -1946,6 +2198,7 @@ export function buildDemoCatalog100(referenceNow = new Date()): SeedProductSpec[
           Fabric: item.fabric,
           Craft: item.craft,
         },
+        ...discoveryMeta,
         specifications: specs,
         images,
         modelUrl:

@@ -66,6 +66,13 @@ export default defineConfig({
         ),
       },
       {
+        find: "@repo/integrations/elasticsearch",
+        replacement: path.resolve(
+          rootDir,
+          "packages/integrations/src/elasticsearch.ts"
+        ),
+      },
+      {
         find: "@repo/integrations",
         replacement: path.resolve(rootDir, "packages/integrations/src/index.ts"),
       },

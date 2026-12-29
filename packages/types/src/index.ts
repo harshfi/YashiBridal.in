@@ -152,3 +152,5 @@ export interface PromotionalBannerConfig {
   ctaHref?: string;
   imageUrl?: string;
 }
+
+export * from "./search";
