@@ -9,6 +9,9 @@ import { SubscribeForm } from "@/components/whatsapp/SubscribeForm";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { CategoryNavCarousel } from "@/components/categories/CategoryNavCarousel";
+import { VisualColorFilter } from "@/components/products/VisualColorFilter";
+import { GlobalSearchOverlay } from "@/components/search/GlobalSearchOverlay";
+import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
 import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 import RootTemplate from "@/app/template";
@@ -510,5 +513,142 @@ describe("Client UI Components: HeroSection, EditorialCarousel & SubscribeForm",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockRestore();
+  });
+
+  it("VisualColorFilter renders accessible swatches, dual-tone indicators, and multi-select toggle", () => {
+    const onToggleFamily = vi.fn();
+    const onToggleShade = vi.fn();
+
+    render(
+      <VisualColorFilter
+        colorFamilies={[{ value: "Crimson & Maroon", label: "Crimson & Maroon", count: 8 }]}
+        shades={[
+          {
+            shadeName: "Sindoori Crimson",
+            slug: "sindoori-crimson",
+            colorFamily: "Crimson & Maroon",
+            hexPrimary: "#B21F28",
+            hexSecondary: null,
+            isDualTone: false,
+            isMetallic: false,
+            isMulticolour: false,
+            paletteTone: "Jewel-Tone",
+            count: 5,
+          },
+          {
+            shadeName: "Vermilion Red & Gold",
+            slug: "vermilion-red-gold",
+            colorFamily: "Crimson & Maroon",
+            hexPrimary: "#B82924",
+            hexSecondary: "#C7A35B",
+            isDualTone: true,
+            isMetallic: true,
+            isMulticolour: false,
+            paletteTone: "Jewel-Tone",
+            count: 3,
+          },
+        ]}
+        selectedFamilies={["Crimson & Maroon"]}
+        selectedShades={["Sindoori Crimson"]}
+        onToggleFamily={onToggleFamily}
+        onToggleShade={onToggleShade}
+      />
+    );
+
+    const crimsonBtn = screen.getByRole("button", { name: /Sindoori Crimson/i });
+    expect(crimsonBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Vermilion Red & Gold/i }));
+    expect(onToggleShade).toHaveBeenCalledWith("Vermilion Red & Gold");
+  });
+
+  it("GlobalSearchOverlay debounces autocomplete requests, displays parsed highlights, and handles Escape", async () => {
+    const onClose = vi.fn();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          query: "emerald silk",
+          engine: "postgres_fallback",
+          latencyMs: 12,
+          didYouMean: null,
+          parsedIntent: {
+            rawQuery: "emerald silk",
+            normalizedQuery: "emerald silk",
+            expandedTerms: ["emerald", "silk"],
+            residualTokens: [],
+            extractedColorFamilies: ["Emerald & Sage"],
+            extractedShades: ["Emerald"],
+            extractedFabrics: ["Silk"],
+            extractedEmbroidery: [],
+            extractedOccasions: [],
+            extractedStyles: [],
+            extractedMotifs: [],
+            extractedEmbellishmentLevels: [],
+            extractedPaletteTones: [],
+            extractedCategorySlugs: [],
+            highlights: [{ type: "shade", value: "Emerald", label: "Emerald", hex: "#196146" }],
+          },
+          categories: [{ id: "c1", name: "Banarasi Sarees", slug: "banarasi-sarees", productCount: 10 }],
+          collections: [],
+          attributes: [],
+          suggestedShades: [],
+          suggestedFabrics: [{ value: "Raw Silk", label: "Raw Silk", count: 4 }],
+          suggestedCrafts: [],
+          popularSearches: [],
+          products: [
+            {
+              id: "p1",
+              slug: "emerald-saree",
+              name: "Emerald Silk Saree",
+              categoryName: "Banarasi Sarees",
+              basePricePaise: 4200000,
+              originalPricePaise: null,
+              primaryShade: "Emerald",
+              primaryColorHex: "#196146",
+              secondaryColorHex: null,
+              isDualTone: false,
+              isMulticolour: false,
+              imageUrl: "https://res.cloudinary.com/demo/image/upload/v1/emerald.jpg",
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(<GlobalSearchOverlay open={true} onClose={onClose} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "emerald silk" } });
+
+    await waitFor(() => {
+      expect(screen.getByText("Emerald Silk Saree")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Understood")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fetchMock.mockRestore();
+  });
+
+  it("CatalogueBrowser displays didYouMean spelling suggestion and related categories on empty results", () => {
+    render(
+      <CatalogueBrowser
+        products={[]}
+        total={0}
+        page={1}
+        totalPages={1}
+        categories={[{ id: "c1", name: "Bridal Lehengas", slug: "bridal-lehengas" }]}
+        collections={[]}
+        facets={{ minPricePaise: 0, maxPricePaise: 0 }}
+        didYouMean="zardozi"
+        relatedCategories={[
+          { id: "c1", name: "Bridal Lehengas", slug: "bridal-lehengas", productCount: 10 },
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Did you mean:")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "zardozi" })).toBeInTheDocument();
+    expect(screen.getByText("No matching pieces found")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Bridal Lehengas \(10\)/i })).toBeInTheDocument();
   });
 });

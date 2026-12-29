@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { listPublicProducts } from "@repo/services";
+import { discoverProducts } from "@repo/services";
 
 export async function GET(req: NextRequest) {
   try {
-    const query = Object.fromEntries(req.nextUrl.searchParams.entries());
-    const data = await listPublicProducts(query);
+    const query: Record<string, unknown> = {};
+    for (const key of Array.from(req.nextUrl.searchParams.keys())) {
+      const allValues = req.nextUrl.searchParams.getAll(key);
+      query[key] = allValues.length > 1 ? allValues : allValues[0];
+    }
+    const data = await discoverProducts(query);
     return NextResponse.json(data, {
       headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
     });

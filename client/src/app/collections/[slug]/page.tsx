@@ -2,11 +2,12 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
+  discoverProducts,
   getCachedCategories,
   getCachedCollections,
   getCachedFilterFacets,
   getPublicCollectionBySlug,
-  listPublicProducts,
+  searchParamsToQueryRecord,
 } from "@/lib/storefront";
 import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
 import { CatalogueGridSkeleton } from "@/components/ui/StorefrontSkeletons";
@@ -15,15 +16,21 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const resolved = await searchParams;
   const col = await getPublicCollectionBySlug(slug);
   if (!col) return { title: "Collection Not Found" };
+  const hasFilterQuery = Object.keys(resolved).length > 0;
   return {
     title: col.seoTitle || col.name,
     description: col.seoDescription || col.description,
+    alternates: { canonical: `/collections/${slug}` },
+    ...(hasFilterQuery ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -39,14 +46,12 @@ export default async function CollectionPage({
   const collection = await getPublicCollectionBySlug(slug);
   if (!collection) notFound();
 
-  const flatParams: Record<string, string> = {};
-  for (const [k, v] of Object.entries(resolved)) {
-    if (typeof v === "string") flatParams[k] = v;
-  }
-  flatParams.collection = slug;
+  const queryRecord = searchParamsToQueryRecord(resolved);
+  queryRecord.collection = slug;
+  queryRecord.collections = [slug];
 
   const [result, categories, collections, facets] = await Promise.all([
-    listPublicProducts(flatParams),
+    discoverProducts(queryRecord),
     getCachedCategories(),
     getCachedCollections(false),
     getCachedFilterFacets(),
@@ -79,6 +84,10 @@ export default async function CollectionPage({
           categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
           collections={collections.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
           facets={facets}
+          discoveryFacets={result.facets}
+          parsedIntent={result.parsedIntent}
+          didYouMean={result.didYouMean}
+          relatedCategories={result.relatedCategories}
           lockedCollectionSlug={slug}
         />
       </Suspense>
