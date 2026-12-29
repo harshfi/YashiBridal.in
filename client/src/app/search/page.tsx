@@ -2,12 +2,13 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  discoverProducts,
   getCachedCategories,
   getCachedCollections,
   getCachedFilterFacets,
-  listPublicProducts,
+  searchCatalogueAutocompleteEnhanced,
+  searchParamsToQueryRecord,
 } from "@/lib/storefront";
-import { searchCatalogueAutocomplete } from "@repo/services";
 import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
 import { CatalogueGridSkeleton } from "@/components/ui/StorefrontSkeletons";
 
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Search Catalogue",
+  alternates: { canonical: "/products" },
   robots: { index: false, follow: true },
 };
 
@@ -31,16 +33,13 @@ export default async function SearchPage({
         ? resolved.search
         : "";
 
-  const flatParams: Record<string, string> = {};
-  for (const [k, v] of Object.entries(resolved)) {
-    if (typeof v === "string") flatParams[k] = v;
-  }
-  if (q && !flatParams.search) flatParams.search = q;
-  if (q && !flatParams.sort) flatParams.sort = "relevance";
+  const queryRecord = searchParamsToQueryRecord(resolved);
+  if (q && !queryRecord.search) queryRecord.search = q;
+  if (q && !queryRecord.sort) queryRecord.sort = "relevance";
 
   const [result, suggestions, categories, collections, facets] = await Promise.all([
-    listPublicProducts(flatParams),
-    q ? searchCatalogueAutocomplete(q) : Promise.resolve(null),
+    discoverProducts(queryRecord),
+    q ? searchCatalogueAutocompleteEnhanced(q) : Promise.resolve(null),
     getCachedCategories(),
     getCachedCollections(false),
     getCachedFilterFacets(),
@@ -50,9 +49,14 @@ export default async function SearchPage({
     <div>
       <section className="bg-[#F3EFE9] border-b border-[#E7E1D8] py-10">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 space-y-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
-            Elastic Catalogue Search
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-semibold">
+              Bridal Atelier Discovery
+            </p>
+            <p className="text-xs text-[#78716C]">
+              {result.total} matching {result.total === 1 ? "piece" : "pieces"}
+            </p>
+          </div>
           <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917]">
             {q ? `Results for “${q}”` : "Search Our Couture Catalogue"}
           </h1>
@@ -92,6 +96,10 @@ export default async function SearchPage({
           categories={categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
           collections={collections.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
           facets={facets}
+          discoveryFacets={result.facets}
+          parsedIntent={result.parsedIntent}
+          didYouMean={result.didYouMean}
+          relatedCategories={result.relatedCategories}
         />
       </Suspense>
     </div>

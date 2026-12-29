@@ -13,6 +13,8 @@ export function trackAnalyticsClient(payload: {
   collectionId?: string | null;
   campaignId?: string | null;
   searchQuery?: string | null;
+  searchResultCount?: number | null;
+  searchEngine?: string | null;
   path?: string;
 }) {
   if (typeof window === "undefined") return;
