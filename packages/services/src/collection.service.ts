@@ -3,6 +3,7 @@ import { STOREFRONT_CACHE_TAGS } from "@repo/config";
 import { triggerStorefrontRevalidation } from "@repo/integrations/revalidation";
 import { createCollectionSchema, updateCollectionSchema } from "@repo/validators";
 import { recordAuditLog } from "./audit.service";
+import { syncCategoryOrCollectionProducts } from "./search-sync.service";
 
 export async function listPublicCollections(featuredOnly = false) {
   return prisma.collection.findMany({
@@ -109,6 +110,8 @@ export async function updateCollection(
     resourceId: collection.id,
     metadata: { name: collection.name, slug: collection.slug },
   });
+
+  await syncCategoryOrCollectionProducts("COLLECTION", collection.id);
 
   await triggerStorefrontRevalidation({
     tags: [STOREFRONT_CACHE_TAGS.COLLECTIONS, STOREFRONT_CACHE_TAGS.HOMEPAGE],

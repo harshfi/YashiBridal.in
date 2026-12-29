@@ -2,6 +2,10 @@ import "dotenv/config";
 import { prisma } from "../src/client";
 import { DEFAULT_STORE_SETTINGS } from "@repo/config";
 import {
+  BRIDAL_COLOR_TAXONOMY,
+  DEFAULT_BRIDAL_SYNONYM_RULES,
+} from "@repo/utils";
+import {
   AnalyticsEventType,
   CampaignStatus,
   ConsentStatus,
@@ -265,7 +269,29 @@ async function main() {
         specifications: p.specifications,
         isActive: true,
         isFeatured: p.isFeatured,
+        isNewArrival: p.isNewArrival,
         isArchived: false,
+        primaryColorFamily: p.primaryColorFamily,
+        primaryShade: p.primaryShade,
+        primaryColorHex: p.primaryColorHex,
+        secondaryShade: p.secondaryShade,
+        secondaryColorHex: p.secondaryColorHex,
+        metallicAccent: p.metallicAccent,
+        isDualTone: p.isDualTone,
+        isMulticolour: p.isMulticolour,
+        paletteTone: p.paletteTone,
+        fabrics: p.fabrics,
+        embroideryTechniques: p.embroideryTechniques,
+        occasions: p.occasions,
+        styles: p.styles,
+        motifs: p.motifs,
+        embellishmentLevel: p.embellishmentLevel,
+        silhouette: p.silhouette,
+        neckline: p.neckline,
+        sleeveStyle: p.sleeveStyle,
+        borderStyle: p.borderStyle,
+        customizationAvailable: p.customizationAvailable,
+        searchPopularityScore: p.searchPopularityScore,
         seoTitle: `${p.name} | Yashi Bridal`,
         seoDescription: p.shortDescription,
         createdAt: p.createdAt,
@@ -293,7 +319,29 @@ async function main() {
             specifications: p.specifications,
             isActive: true,
             isFeatured: p.isFeatured,
+            isNewArrival: p.isNewArrival,
             isArchived: false,
+            primaryColorFamily: p.primaryColorFamily,
+            primaryShade: p.primaryShade,
+            primaryColorHex: p.primaryColorHex,
+            secondaryShade: p.secondaryShade,
+            secondaryColorHex: p.secondaryColorHex,
+            metallicAccent: p.metallicAccent,
+            isDualTone: p.isDualTone,
+            isMulticolour: p.isMulticolour,
+            paletteTone: p.paletteTone,
+            fabrics: p.fabrics,
+            embroideryTechniques: p.embroideryTechniques,
+            occasions: p.occasions,
+            styles: p.styles,
+            motifs: p.motifs,
+            embellishmentLevel: p.embellishmentLevel,
+            silhouette: p.silhouette,
+            neckline: p.neckline,
+            sleeveStyle: p.sleeveStyle,
+            borderStyle: p.borderStyle,
+            customizationAvailable: p.customizationAvailable,
+            searchPopularityScore: p.searchPopularityScore,
             seoTitle: `${p.name} | Yashi Bridal`,
             seoDescription: p.shortDescription,
             createdAt: p.createdAt,
@@ -626,12 +674,15 @@ async function main() {
     });
   }
 
-  // 9. Sample Analytics Events
+  // 9. Sample Analytics Events (including genuine search telemetry for dev dashboards)
   const existingEvents = await prisma.analyticsEvent.count();
   if (existingEvents === 0 && allProductIds.length > 0) {
     const events: Array<{
       eventType: AnalyticsEventType;
       productId: string | null;
+      searchQuery?: string | null;
+      searchResultCount?: number | null;
+      searchEngine?: string | null;
       path: string;
     }> = [];
     for (let i = 0; i < 40; i++) {
@@ -642,11 +693,101 @@ async function main() {
         path: "/products",
       });
     }
+    const sampleQueries = [
+      { q: "bridal lehenga", count: 10 },
+      { q: "banarasi silk saree", count: 8 },
+      { q: "champagne gold reception", count: 6 },
+      { q: "zardozi dupatta", count: 5 },
+      { q: "emerald green silk under 50000", count: 4 },
+    ];
+    for (const s of sampleQueries) {
+      events.push({
+        eventType: "SEARCH",
+        productId: allProductIds[0]!,
+        searchQuery: s.q,
+        searchResultCount: s.count,
+        searchEngine: "postgres_fallback",
+        path: `/search?q=${encodeURIComponent(s.q)}`,
+      });
+    }
     await prisma.analyticsEvent.createMany({ data: events });
   }
 
+  // 10. Search Color Definitions, Synonym Rules & Index State
+  for (const colDef of BRIDAL_COLOR_TAXONOMY) {
+    await prisma.searchColorDefinition.upsert({
+      where: { slug: colDef.slug },
+      update: {
+        shadeName: colDef.shadeName,
+        colorFamily: colDef.colorFamily,
+        hexPrimary: colDef.hexPrimary,
+        hexSecondary: colDef.hexSecondary ?? null,
+        isDualTone: colDef.isDualTone,
+        isMetallic: colDef.isMetallic,
+        isMulticolour: colDef.isMulticolour,
+        paletteTone: colDef.paletteTone,
+        aliases: colDef.aliases,
+        displayOrder: colDef.displayOrder,
+        isActive: true,
+      },
+      create: {
+        shadeName: colDef.shadeName,
+        slug: colDef.slug,
+        colorFamily: colDef.colorFamily,
+        hexPrimary: colDef.hexPrimary,
+        hexSecondary: colDef.hexSecondary ?? null,
+        isDualTone: colDef.isDualTone,
+        isMetallic: colDef.isMetallic,
+        isMulticolour: colDef.isMulticolour,
+        paletteTone: colDef.paletteTone,
+        aliases: colDef.aliases,
+        displayOrder: colDef.displayOrder,
+        isActive: true,
+      },
+    });
+  }
+
+  for (const syn of DEFAULT_BRIDAL_SYNONYM_RULES) {
+    await prisma.searchSynonymRule.upsert({
+      where: { groupKey: syn.groupKey },
+      update: {
+        label: syn.label,
+        terms: syn.terms,
+        ruleType: syn.ruleType,
+        boostWeight: syn.boostWeight,
+        notes: syn.notes,
+        isActive: true,
+      },
+      create: {
+        groupKey: syn.groupKey,
+        label: syn.label,
+        terms: syn.terms,
+        ruleType: syn.ruleType,
+        boostWeight: syn.boostWeight,
+        notes: syn.notes,
+        isActive: true,
+      },
+    });
+  }
+
+  await prisma.searchIndexState.upsert({
+    where: { id: "default" },
+    update: {
+      indexedDocCount: allProductIds.length,
+      lastSyncAt: new Date(),
+    },
+    create: {
+      id: "default",
+      aliasName: "yashi_products_active",
+      indexedDocCount: allProductIds.length,
+      lastSyncAt: new Date(),
+      lastEngineUsed: process.env.ELASTICSEARCH_URL ? "elasticsearch" : "postgres_fallback",
+      lastStatus: process.env.ELASTICSEARCH_URL ? "READY" : "FALLBACK_ONLY",
+    },
+  });
+
   console.log(
-    `Seed completed: ${allProductIds.length} products, ${SEED_CATEGORIES.length} categories, ${SEED_COLLECTIONS.length} collections, ${variantRows.length} variants, ${imageRows.length} images/videos.`
+    `Seed completed: ${allProductIds.length} products, ${SEED_CATEGORIES.length} categories, ${SEED_COLLECTIONS.length} collections, ${variantRows.length} variants, ${imageRows.length} images/videos, ${BRIDAL_COLOR_TAXONOMY.length} color swatches, ${DEFAULT_BRIDAL_SYNONYM_RULES.length} synonym rules.`
   );
 }
 

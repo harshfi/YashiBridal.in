@@ -53,6 +53,37 @@ export const createProductSchema = z.object({
   specifications: z.record(z.string(), z.string()).default({}),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
+  isNewArrival: z.boolean().default(false),
+  primaryColorFamily: z.string().trim().max(80).optional().nullable(),
+  primaryShade: z.string().trim().max(80).optional().nullable(),
+  primaryColorHex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional()
+    .nullable(),
+  secondaryShade: z.string().trim().max(80).optional().nullable(),
+  secondaryColorHex: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional()
+    .nullable(),
+  metallicAccent: z.string().trim().max(60).optional().nullable(),
+  isDualTone: z.boolean().default(false),
+  isMulticolour: z.boolean().default(false),
+  paletteTone: z.string().trim().max(40).optional().nullable(),
+  fabrics: z.array(z.string().trim().min(1).max(60)).default([]),
+  embroideryTechniques: z.array(z.string().trim().min(1).max(60)).default([]),
+  occasions: z.array(z.string().trim().min(1).max(60)).default([]),
+  styles: z.array(z.string().trim().min(1).max(60)).default([]),
+  motifs: z.array(z.string().trim().min(1).max(60)).default([]),
+  embellishmentLevel: z.string().trim().max(40).optional().nullable(),
+  silhouette: z.string().trim().max(80).optional().nullable(),
+  neckline: z.string().trim().max(80).optional().nullable(),
+  sleeveStyle: z.string().trim().max(80).optional().nullable(),
+  borderStyle: z.string().trim().max(80).optional().nullable(),
+  customizationAvailable: z.boolean().default(true),
   seoTitle: z.string().trim().max(160).optional().nullable(),
   seoDescription: z.string().trim().max(320).optional().nullable(),
   variants: z.array(productVariantInputSchema).min(1, "At least one variant is required"),
@@ -62,18 +93,63 @@ export const createProductSchema = z.object({
 
 export const updateProductSchema = createProductSchema.partial();
 
+function stringOrArrayToArray(val: unknown): string[] {
+  if (Array.isArray(val)) {
+    return val
+      .flatMap((v) => String(v).split(","))
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+  if (typeof val === "string") {
+    return val
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+const multiValueField = z.preprocess(stringOrArrayToArray, z.array(z.string().max(80)));
+
 export const productFilterQuerySchema = z.object({
-  search: z.string().trim().max(120).optional(),
-  q: z.string().trim().max(120).optional(),
+  search: z.string().trim().max(160).optional(),
+  q: z.string().trim().max(160).optional(),
   category: z.string().trim().max(120).optional(),
+  categories: multiValueField.optional(),
   collection: z.string().trim().max(120).optional(),
+  collections: multiValueField.optional(),
   minPricePaise: z.coerce.number().int().nonnegative().optional(),
   maxPricePaise: z.coerce.number().int().positive().optional(),
-  color: z.string().trim().max(60).optional(),
-  fabric: z.string().trim().max(60).optional(),
-  craft: z.string().trim().max(60).optional(),
-  size: z.string().trim().max(60).optional(),
+  color: z.string().trim().max(80).optional(),
+  colorFamilies: multiValueField.optional(),
+  shades: multiValueField.optional(),
+  fabric: z.string().trim().max(80).optional(),
+  fabrics: multiValueField.optional(),
+  craft: z.string().trim().max(80).optional(),
+  embroidery: multiValueField.optional(),
+  occasion: z.string().trim().max(80).optional(),
+  occasions: multiValueField.optional(),
+  style: z.string().trim().max(80).optional(),
+  styles: multiValueField.optional(),
+  motif: z.string().trim().max(80).optional(),
+  motifs: multiValueField.optional(),
+  embellishment: z.string().trim().max(60).optional(),
+  embellishmentLevels: multiValueField.optional(),
+  size: z.string().trim().max(80).optional(),
+  sizes: multiValueField.optional(),
+  customizationAvailable: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "true")),
   featured: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "true")),
+  newArrival: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "true")),
+  discounted: z
     .enum(["true", "false"])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === "true")),

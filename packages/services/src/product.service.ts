@@ -1,13 +1,17 @@
 import { prisma, Prisma } from "@repo/database";
 import { STOREFRONT_CACHE_TAGS } from "@repo/config";
-import { isVideoMedia } from "@repo/utils";
+import { resolveColorDefinition } from "@repo/utils";
 import { triggerStorefrontRevalidation } from "@repo/integrations/revalidation";
 import {
   createProductSchema,
   updateProductSchema,
-  productFilterQuerySchema,
 } from "@repo/validators";
 import { recordAuditLog } from "./audit.service";
+import {
+  discoverProducts,
+  searchCatalogueAutocompleteEnhanced,
+} from "./search.service";
+import { syncProductToSearchIndex } from "./search-sync.service";
 
 const publicProductInclude = {
   category: { select: { id: true, name: true, slug: true } },
@@ -22,323 +26,12 @@ const publicProductInclude = {
   },
 } satisfies Prisma.ProductInclude;
 
-type PublicProductItem = Prisma.ProductGetPayload<{
-  include: typeof publicProductInclude;
-}>;
-
-function normalizeSearchText(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function damerauLevenshtein(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  if (m === 0) return n;
-  if (n === 0) return m;
-  const dp: number[][] = Array.from({ length: m + 1 }, () =>
-    new Array<number>(n + 1).fill(0)
-  );
-  for (let i = 0; i <= m; i++) dp[i]![0] = i;
-  for (let j = 0; j <= n; j++) dp[0]![j] = j;
-
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i]![j] = Math.min(
-        dp[i - 1]![j]! + 1,
-        dp[i]![j - 1]! + 1,
-        dp[i - 1]![j - 1]! + cost
-      );
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        dp[i]![j] = Math.min(dp[i]![j]!, dp[i - 2]![j - 2]! + cost);
-      }
-    }
-  }
-  return dp[m]![n]!;
-}
-
-function scoreFieldMatch(fieldRaw: string, rawQuery: string, tokens: string[], weight: number): number {
-  const field = normalizeSearchText(fieldRaw);
-  if (!field) return 0;
-
-  let score = 0;
-  if (field === rawQuery) score += weight * 3.0;
-  else if (field.startsWith(rawQuery)) score += weight * 2.2;
-  else if (field.includes(rawQuery)) score += weight * 1.6;
-
-  const words = field.split(" ");
-  let matchedTokens = 0;
-  for (const token of tokens) {
-    let bestTokenScore = 0;
-    for (const w of words) {
-      if (w === token) {
-        bestTokenScore = Math.max(bestTokenScore, weight * 1.5);
-      } else if (w.startsWith(token)) {
-        bestTokenScore = Math.max(bestTokenScore, weight * 1.15);
-      } else if (token.length >= 3 && w.includes(token)) {
-        bestTokenScore = Math.max(bestTokenScore, weight * 0.9);
-      } else if (token.length >= 4 && Math.abs(w.length - token.length) <= 2) {
-        const dist = damerauLevenshtein(token, w);
-        const maxDist = token.length >= 7 ? 2 : 1;
-        if (dist <= maxDist) {
-          bestTokenScore = Math.max(bestTokenScore, weight * (dist === 1 ? 0.78 : 0.55));
-        }
-      }
-    }
-    if (bestTokenScore > 0) {
-      matchedTokens++;
-      score += bestTokenScore;
-    }
-  }
-
-  if (tokens.length > 1 && matchedTokens === tokens.length) {
-    score += weight * 1.4;
-  }
-
-  return score;
-}
-
-function scoreProductRelevance(product: PublicProductItem, rawSearch: string): number {
-  const normalizedQuery = normalizeSearchText(rawSearch);
-  if (!normalizedQuery) return 1;
-  const tokens = normalizedQuery.split(" ").filter(Boolean);
-  if (tokens.length === 0) return 1;
-
-  const attrs = Object.values((product.attributes ?? {}) as Record<string, string>).join(" ");
-  const specs = Object.values((product.specifications ?? {}) as Record<string, string>).join(" ");
-  const colNames = product.collections.map((c) => c.collection.name).join(" ");
-  const variantText = product.variants
-    .map((v) => `${v.name} ${v.sku ?? ""} ${Object.values((v.attributes ?? {}) as Record<string, string>).join(" ")}`)
-    .join(" ");
-
-  const totalScore =
-    scoreFieldMatch(product.name, normalizedQuery, tokens, 12) +
-    scoreFieldMatch(product.category.name, normalizedQuery, tokens, 7) +
-    scoreFieldMatch(attrs, normalizedQuery, tokens, 7) +
-    scoreFieldMatch(colNames, normalizedQuery, tokens, 6) +
-    scoreFieldMatch(variantText, normalizedQuery, tokens, 5) +
-    scoreFieldMatch(product.shortDescription, normalizedQuery, tokens, 4) +
-    scoreFieldMatch(specs, normalizedQuery, tokens, 3) +
-    scoreFieldMatch(product.fullDescription, normalizedQuery, tokens, 2);
-
-  return totalScore;
-}
-
 export async function listPublicProducts(rawQuery: Record<string, unknown>) {
-  const query = productFilterQuerySchema.parse(rawQuery);
-  const searchTerm = (query.search || query.q || "").trim();
-
-  const andClauses: Prisma.ProductWhereInput[] = [];
-  if (query.color) {
-    andClauses.push({ attributes: { path: ["Color"], string_contains: query.color } });
-  }
-  if (query.fabric) {
-    andClauses.push({ attributes: { path: ["Fabric"], string_contains: query.fabric } });
-  }
-  if (query.craft) {
-    andClauses.push({ attributes: { path: ["Craft"], string_contains: query.craft } });
-  }
-
-  const where: Prisma.ProductWhereInput = {
-    isActive: true,
-    isArchived: false,
-    category: query.category
-      ? { slug: query.category, isActive: true, isArchived: false }
-      : { isActive: true, isArchived: false },
-    ...(andClauses.length > 0 ? { AND: andClauses } : {}),
-  };
-
-  if (query.collection) {
-    where.collections = {
-      some: {
-        collection: { slug: query.collection, isActive: true, isArchived: false },
-      },
-    };
-  }
-
-  if (query.featured !== undefined) {
-    where.isFeatured = query.featured;
-  }
-
-  if (query.minPricePaise !== undefined || query.maxPricePaise !== undefined) {
-    where.basePricePaise = {
-      ...(query.minPricePaise !== undefined ? { gte: query.minPricePaise } : {}),
-      ...(query.maxPricePaise !== undefined ? { lte: query.maxPricePaise } : {}),
-    };
-  }
-
-  const orderBy: Prisma.ProductOrderByWithRelationInput[] =
-    query.sort === "price_asc"
-      ? [{ basePricePaise: "asc" }, { createdAt: "desc" }]
-      : query.sort === "price_desc"
-        ? [{ basePricePaise: "desc" }, { createdAt: "desc" }]
-        : query.sort === "name_asc"
-          ? [{ name: "asc" }]
-          : query.sort === "newest"
-            ? [{ createdAt: "desc" }]
-            : [{ isFeatured: "desc" }, { createdAt: "desc" }];
-
-  // When search text is provided, perform weighted + typo-tolerant multi-field fuzzy matching
-  if (searchTerm) {
-    const candidates = await prisma.product.findMany({
-      where,
-      orderBy,
-      include: publicProductInclude,
-    });
-
-    const scored = candidates
-      .map((item) => ({ item, score: scoreProductRelevance(item, searchTerm) }))
-      .filter((entry) => entry.score > 0);
-
-    if (query.sort === "relevance" || query.sort === "featured") {
-      scored.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        if (a.item.isFeatured !== b.item.isFeatured) return a.item.isFeatured ? -1 : 1;
-        return b.item.createdAt.getTime() - a.item.createdAt.getTime();
-      });
-    }
-
-    const total = scored.length;
-    const start = (query.page - 1) * query.pageSize;
-    const items = scored.slice(start, start + query.pageSize).map((s) => s.item);
-
-    return {
-      items,
-      total,
-      page: query.page,
-      pageSize: query.pageSize,
-      totalPages: Math.max(1, Math.ceil(total / query.pageSize)),
-    };
-  }
-
-  const [items, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      orderBy,
-      skip: (query.page - 1) * query.pageSize,
-      take: query.pageSize,
-      include: publicProductInclude,
-    }),
-    prisma.product.count({ where }),
-  ]);
-
-  return {
-    items,
-    total,
-    page: query.page,
-    pageSize: query.pageSize,
-    totalPages: Math.max(1, Math.ceil(total / query.pageSize)),
-  };
+  return discoverProducts(rawQuery);
 }
 
 export async function searchCatalogueAutocomplete(rawQuery: string) {
-  const q = rawQuery.trim();
-  const normalizedQuery = normalizeSearchText(q);
-  const tokens = normalizedQuery ? normalizedQuery.split(" ").filter(Boolean) : [];
-
-  const [allCategories, allCollections, allProducts] = await Promise.all([
-    prisma.category.findMany({
-      where: { isActive: true, isArchived: false },
-      orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        imageUrl: true,
-        _count: { select: { products: { where: { isActive: true, isArchived: false } } } },
-      },
-    }),
-    prisma.collection.findMany({
-      where: { isActive: true, isArchived: false },
-      orderBy: [{ isFeatured: "desc" }, { displayOrder: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        _count: { select: { products: true } },
-      },
-    }),
-    prisma.product.findMany({
-      where: { isActive: true, isArchived: false, category: { isActive: true, isArchived: false } },
-      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-      include: publicProductInclude,
-    }),
-  ]);
-
-  const categories = tokens.length === 0
-    ? allCategories.slice(0, 6)
-    : allCategories
-        .map((c) => ({ c, score: scoreFieldMatch(c.name, normalizedQuery, tokens, 10) }))
-        .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5)
-        .map((x) => x.c);
-
-  const collections = tokens.length === 0
-    ? allCollections.slice(0, 4)
-    : allCollections
-        .map((c) => ({ c, score: scoreFieldMatch(c.name, normalizedQuery, tokens, 10) }))
-        .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 4)
-        .map((x) => x.c);
-
-  const productMatches = (tokens.length === 0
-    ? allProducts.slice(0, 5)
-    : allProducts
-        .map((p) => ({ p, score: scoreProductRelevance(p, q) }))
-        .filter((x) => x.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 6)
-        .map((x) => x.p)
-  ).map((p) => {
-    const stillImg = p.images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ?? p.images[0];
-    return {
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      categoryName: p.category.name,
-      basePricePaise: p.basePricePaise,
-      imageUrl: stillImg?.secureUrl ?? "/images/hero-bridal-atelier.svg",
-    };
-  });
-
-  const tagSet = new Map<string, { label: string; facet: "color" | "fabric" | "craft" }>();
-  for (const p of allProducts) {
-    const attrs = (p.attributes ?? {}) as Record<string, string>;
-    if (attrs.Color) tagSet.set(`color:${attrs.Color}`, { label: attrs.Color, facet: "color" });
-    if (attrs.Fabric) tagSet.set(`fabric:${attrs.Fabric}`, { label: attrs.Fabric, facet: "fabric" });
-    if (attrs.Craft) tagSet.set(`craft:${attrs.Craft}`, { label: attrs.Craft, facet: "craft" });
-  }
-
-  const attributes = Array.from(tagSet.values())
-    .filter((tag) =>
-      tokens.length === 0
-        ? true
-        : scoreFieldMatch(tag.label, normalizedQuery, tokens, 8) > 0
-    )
-    .slice(0, 6);
-
-  return {
-    query: q,
-    categories: categories.map((c) => ({
-      id: c.id,
-      name: c.name,
-      slug: c.slug,
-      productCount: c._count.products,
-    })),
-    collections: collections.map((c) => ({
-      id: c.id,
-      name: c.name,
-      slug: c.slug,
-    })),
-    attributes,
-    products: productMatches,
-  };
+  return searchCatalogueAutocompleteEnhanced(rawQuery);
 }
 
 export async function getPublicProductBySlug(slug: string) {
@@ -387,36 +80,14 @@ export async function getPublicProductBySlug(slug: string) {
 }
 
 export async function listPublicFilterFacets() {
-  const products = await prisma.product.findMany({
-    where: { isActive: true, isArchived: false },
-    select: { attributes: true, basePricePaise: true },
-  });
-
-  const colors = new Set<string>();
-  const fabrics = new Set<string>();
-  const crafts = new Set<string>();
-  let minPricePaise = 0;
-  let maxPricePaise = 0;
-
-  for (const p of products) {
-    const attrs = (p.attributes ?? {}) as Record<string, unknown>;
-    if (typeof attrs.Color === "string" && attrs.Color) colors.add(attrs.Color);
-    if (typeof attrs.Fabric === "string" && attrs.Fabric) fabrics.add(attrs.Fabric);
-    if (typeof attrs.Craft === "string" && attrs.Craft) crafts.add(attrs.Craft);
-    if (minPricePaise === 0 || p.basePricePaise < minPricePaise) {
-      minPricePaise = p.basePricePaise;
-    }
-    if (p.basePricePaise > maxPricePaise) {
-      maxPricePaise = p.basePricePaise;
-    }
-  }
-
+  const discovery = await discoverProducts({ page: 1, pageSize: 1 });
   return {
-    colors: Array.from(colors).sort(),
-    fabrics: Array.from(fabrics).sort(),
-    crafts: Array.from(crafts).sort(),
-    minPricePaise,
-    maxPricePaise,
+    colors: discovery.facets.shades.map((s) => s.shadeName),
+    fabrics: discovery.facets.fabrics.map((f) => f.value),
+    crafts: discovery.facets.embroidery.map((c) => c.value),
+    minPricePaise: discovery.facets.minPricePaise,
+    maxPricePaise: discovery.facets.maxPricePaise,
+    discoveryFacets: discovery.facets,
   };
 }
 
@@ -487,6 +158,24 @@ export async function createProduct(
   actor: { id: string; email: string }
 ) {
   const data = createProductSchema.parse(rawInput);
+  const resolvedColor = resolveColorDefinition(
+    data.primaryShade || data.attributes?.Color
+  );
+  const primaryShade = data.primaryShade ?? data.attributes?.Color ?? resolvedColor.shadeName;
+  const primaryColorFamily = data.primaryColorFamily ?? resolvedColor.colorFamily;
+  const primaryColorHex = data.primaryColorHex ?? resolvedColor.hexPrimary;
+  const fabrics =
+    data.fabrics.length > 0
+      ? data.fabrics
+      : data.attributes?.Fabric
+        ? data.attributes.Fabric.split(/[,/&]/).map((s) => s.trim()).filter(Boolean)
+        : [];
+  const embroideryTechniques =
+    data.embroideryTechniques.length > 0
+      ? data.embroideryTechniques
+      : data.attributes?.Craft
+        ? data.attributes.Craft.split(/[,/&]/).map((s) => s.trim()).filter(Boolean)
+        : [];
 
   const product = await prisma.product.create({
     data: {
@@ -501,6 +190,27 @@ export async function createProduct(
       specifications: data.specifications as Prisma.InputJsonValue,
       isActive: data.isActive,
       isFeatured: data.isFeatured,
+      isNewArrival: data.isNewArrival,
+      primaryColorFamily,
+      primaryShade,
+      primaryColorHex,
+      secondaryShade: data.secondaryShade ?? null,
+      secondaryColorHex: data.secondaryColorHex ?? resolvedColor.hexSecondary ?? null,
+      metallicAccent: data.metallicAccent ?? null,
+      isDualTone: data.isDualTone || resolvedColor.isDualTone,
+      isMulticolour: data.isMulticolour || resolvedColor.isMulticolour,
+      paletteTone: data.paletteTone ?? resolvedColor.paletteTone,
+      fabrics,
+      embroideryTechniques,
+      occasions: data.occasions,
+      styles: data.styles,
+      motifs: data.motifs,
+      embellishmentLevel: data.embellishmentLevel ?? null,
+      silhouette: data.silhouette ?? null,
+      neckline: data.neckline ?? null,
+      sleeveStyle: data.sleeveStyle ?? null,
+      borderStyle: data.borderStyle ?? null,
+      customizationAvailable: data.customizationAvailable,
       seoTitle: data.seoTitle ?? null,
       seoDescription: data.seoDescription ?? null,
       collections: {
@@ -557,6 +267,11 @@ export async function createProduct(
     resourceId: product.id,
     metadata: { name: product.name, slug: product.slug },
   });
+
+  await syncProductToSearchIndex(
+    product.id,
+    product.isActive ? "UPSERT" : "DELETE"
+  );
 
   await triggerStorefrontRevalidation({
     tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
@@ -672,6 +387,43 @@ export async function updateProduct(
           : {}),
         ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
         ...(data.isFeatured !== undefined ? { isFeatured: data.isFeatured } : {}),
+        ...(data.isNewArrival !== undefined ? { isNewArrival: data.isNewArrival } : {}),
+        ...(data.primaryColorFamily !== undefined
+          ? { primaryColorFamily: data.primaryColorFamily }
+          : {}),
+        ...(data.primaryShade !== undefined ? { primaryShade: data.primaryShade } : {}),
+        ...(data.primaryColorHex !== undefined
+          ? { primaryColorHex: data.primaryColorHex }
+          : {}),
+        ...(data.secondaryShade !== undefined
+          ? { secondaryShade: data.secondaryShade }
+          : {}),
+        ...(data.secondaryColorHex !== undefined
+          ? { secondaryColorHex: data.secondaryColorHex }
+          : {}),
+        ...(data.metallicAccent !== undefined
+          ? { metallicAccent: data.metallicAccent }
+          : {}),
+        ...(data.isDualTone !== undefined ? { isDualTone: data.isDualTone } : {}),
+        ...(data.isMulticolour !== undefined ? { isMulticolour: data.isMulticolour } : {}),
+        ...(data.paletteTone !== undefined ? { paletteTone: data.paletteTone } : {}),
+        ...(data.fabrics !== undefined ? { fabrics: data.fabrics } : {}),
+        ...(data.embroideryTechniques !== undefined
+          ? { embroideryTechniques: data.embroideryTechniques }
+          : {}),
+        ...(data.occasions !== undefined ? { occasions: data.occasions } : {}),
+        ...(data.styles !== undefined ? { styles: data.styles } : {}),
+        ...(data.motifs !== undefined ? { motifs: data.motifs } : {}),
+        ...(data.embellishmentLevel !== undefined
+          ? { embellishmentLevel: data.embellishmentLevel }
+          : {}),
+        ...(data.silhouette !== undefined ? { silhouette: data.silhouette } : {}),
+        ...(data.neckline !== undefined ? { neckline: data.neckline } : {}),
+        ...(data.sleeveStyle !== undefined ? { sleeveStyle: data.sleeveStyle } : {}),
+        ...(data.borderStyle !== undefined ? { borderStyle: data.borderStyle } : {}),
+        ...(data.customizationAvailable !== undefined
+          ? { customizationAvailable: data.customizationAvailable }
+          : {}),
         ...(data.seoTitle !== undefined ? { seoTitle: data.seoTitle } : {}),
         ...(data.seoDescription !== undefined ? { seoDescription: data.seoDescription } : {}),
       },
@@ -687,6 +439,11 @@ export async function updateProduct(
     resourceId: product.id,
     metadata: { name: product.name, slug: product.slug, isActive: product.isActive },
   });
+
+  await syncProductToSearchIndex(
+    product.id,
+    product.isActive && !product.isArchived ? "UPSERT" : "DELETE"
+  );
 
   await triggerStorefrontRevalidation({
     tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
@@ -714,6 +471,8 @@ export async function archiveProduct(
     resourceId: product.id,
     metadata: { name: product.name, slug: product.slug },
   });
+
+  await syncProductToSearchIndex(product.id, "DELETE");
 
   await triggerStorefrontRevalidation({
     tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],

@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["pg", "cloudinary", "@prisma/client", "@prisma/adapter-pg"],
+  serverExternalPackages: [
+    "pg",
+    "cloudinary",
+    "@prisma/client",
+    "@prisma/adapter-pg",
+    "@elastic/elasticsearch",
+  ],
   transpilePackages: [
     "three",
     "@react-three/fiber",

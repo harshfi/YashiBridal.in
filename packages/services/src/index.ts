@@ -11,3 +11,5 @@ export * from "./template.service";
 export * from "./campaign.service";
 export * from "./message.service";
 export * from "./analytics.service";
+export * from "./search.service";
+export * from "./search-sync.service";

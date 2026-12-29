@@ -233,13 +233,35 @@ model Product {
   category           Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   attributes         Json                @default("{}")
   specifications     Json                @default("{}")
-  isActive           Boolean             @default(true)
-  isFeatured         Boolean             @default(false)
-  isArchived         Boolean             @default(false)
-  seoTitle           String?
-  seoDescription     String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  isActive                 Boolean             @default(true)
+  isFeatured               Boolean             @default(false)
+  isNewArrival             Boolean             @default(false)
+  isArchived               Boolean             @default(false)
+  primaryColorFamily       String?
+  primaryShade             String?
+  primaryColorHex          String?
+  secondaryShade           String?
+  secondaryColorHex        String?
+  metallicAccent           String?
+  isDualTone               Boolean             @default(false)
+  isMulticolour            Boolean             @default(false)
+  paletteTone              String?
+  fabrics                  String[]            @default([])
+  embroideryTechniques     String[]            @default([])
+  occasions                String[]            @default([])
+  styles                   String[]            @default([])
+  motifs                   String[]            @default([])
+  embellishmentLevel       String?
+  silhouette               String?
+  neckline                 String?
+  sleeveStyle              String?
+  borderStyle              String?
+  customizationAvailable   Boolean             @default(true)
+  searchPopularityScore    Int                 @default(0)
+  seoTitle                 String?
+  seoDescription           String?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
 
   variants        Variant[]
   images          ProductImage[]
@@ -250,6 +272,10 @@ model Product {
   @@index([categoryId])
   @@index([isActive, isArchived])
   @@index([isFeatured, isActive])
+  @@index([isNewArrival, isActive])
+  @@index([primaryColorFamily, isActive, isArchived])
+  @@index([primaryShade])
+  @@index([embellishmentLevel])
   @@index([createdAt])
   @@index([basePricePaise])
 }
@@ -642,23 +668,99 @@ model HomepageSection {
 }
 
 model AnalyticsEvent {
-  id           String             @id @default(cuid())
-  eventType    AnalyticsEventType
-  productId    String?
-  product      Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
-  categoryId   String?
-  collectionId String?
-  campaignId   String?
-  searchQuery  String?
-  path         String?
-  utmSource    String?
-  utmCampaign  String?
-  createdAt    DateTime           @default(now())
+  id                String             @id @default(cuid())
+  eventType         AnalyticsEventType
+  productId         String?
+  product           Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+  categoryId        String?
+  collectionId      String?
+  campaignId        String?
+  searchQuery       String?
+  searchResultCount Int?
+  searchEngine      String?
+  path              String?
+  utmSource         String?
+  utmCampaign       String?
+  createdAt         DateTime           @default(now())
 
   @@index([eventType, createdAt])
+  @@index([eventType, searchQuery])
   @@index([productId, eventType])
   @@index([campaignId])
   @@index([createdAt])
+}
+
+// ==========================================
+// ELASTICSEARCH DISCOVERY, SYNONYMS & SYNC QUEUE
+// ==========================================
+
+model SearchColorDefinition {
+  id            String   @id @default(cuid())
+  shadeName     String   @unique
+  slug          String   @unique
+  colorFamily   String
+  hexPrimary    String
+  hexSecondary  String?
+  isDualTone    Boolean  @default(false)
+  isMetallic    Boolean  @default(false)
+  isMulticolour Boolean  @default(false)
+  paletteTone   String   @default("Jewel-Tone")
+  aliases       String[] @default([])
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([colorFamily, isActive, displayOrder])
+}
+
+model SearchSynonymRule {
+  id          String   @id @default(cuid())
+  groupKey    String   @unique
+  label       String
+  terms       String[]
+  ruleType    String   @default("EQUIVALENT")
+  boostWeight Float    @default(1.0)
+  isActive    Boolean  @default(true)
+  notes       String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, ruleType])
+}
+
+model SearchSyncJob {
+  id          String    @id @default(cuid())
+  entityType  String
+  entityId    String
+  operation   String
+  status      String    @default("PENDING")
+  attemptCount Int      @default(0)
+  maxAttempts Int       @default(5)
+  nextRetryAt DateTime  @default(now())
+  lastError   String?
+  targetIndex String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  @@index([status, nextRetryAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model SearchIndexState {
+  id                 String    @id @default("default")
+  aliasName          String    @default("yashi_products_active")
+  activeIndexName    String?
+  indexedDocCount    Int       @default(0)
+  lastSyncAt         DateTime?
+  lastFullReindexAt  DateTime?
+  lastEngineUsed     String    @default("postgres_fallback")
+  lastStatus         String    @default("READY")
+  lastError          String?
+  lastQueryLatencyMs Int?
+  updatedAt          DateTime  @updatedAt
 }
 
 model DailyAnalyticsAggregate {
