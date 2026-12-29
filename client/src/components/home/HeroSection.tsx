@@ -198,39 +198,6 @@ export function HeroSection({
                   {current.title}
                 </p>
               </Link>
-              {slideList.length > 1 ? (
-                <div className="flex items-center gap-1.5 shrink-0 pb-1">
-                  {slideList.map((_, idx) => {
-                    const isActive = activeSlide === idx;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setActiveSlide(idx)}
-                        aria-label={`Hero slide ${idx + 1}`}
-                        className={`relative overflow-hidden h-1.5 rounded-full transition-all ${
-                          isActive
-                            ? "w-6 bg-white/40"
-                            : "w-1.5 bg-white/55 hover:bg-white"
-                        }`}
-                      >
-                        {isActive ? (
-                          <span
-                            key={activeSlide}
-                            className="block h-full bg-[#E5C89B] rounded-full"
-                            style={{
-                              animation:
-                                !paused && !shouldReduceMotion
-                                  ? "carouselFill 4500ms linear forwards"
-                                  : undefined,
-                            }}
-                          />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
             </div>
           </div>
         </div>

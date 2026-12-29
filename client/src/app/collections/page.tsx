@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buildCloudinaryUrl } from "@repo/utils";
 import { getCachedCollections } from "@/lib/storefront";
-import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
+import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 
 export const revalidate = 60;
 
@@ -38,12 +38,14 @@ export default async function CollectionsIndexPage() {
         <section className="bg-[#F3EFE9] border-b border-[#E7E1D8] py-12 sm:py-16">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10">
             <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#1C1917] mb-6">
-              Featured Collections Carousel
+              Featured Collections
             </h2>
-            <EditorialCarousel
+            <InfiniteCarousel
               label="Featured Collections Spotlight"
-              autoPlayMs={6000}
-              itemClassName="w-[84%] sm:w-[48%] lg:w-[31.8%] shrink-0 snap-start"
+              mode="marquee"
+              direction="right"
+              speedPxPerSec={32}
+              itemClassName="w-[80cqw] sm:w-[46cqw] lg:w-[29.5cqw] shrink-0"
             >
               {featuredPool.map((col) => (
                 <Link
@@ -73,7 +75,7 @@ export default async function CollectionsIndexPage() {
                   </div>
                 </Link>
               ))}
-            </EditorialCarousel>
+            </InfiniteCarousel>
           </div>
         </section>
       ) : null}

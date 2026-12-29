@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buildCloudinaryUrl } from "@repo/utils";
 import { getCachedCategories, getCachedStoreSettings } from "@/lib/storefront";
-import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
+import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 
 export const revalidate = 300;
 
@@ -40,12 +40,14 @@ export default async function CategoriesIndexPage() {
       {categories.length > 0 ? (
         <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 pt-10 sm:pt-14">
           <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#1C1917] mb-5">
-            Featured Silhouettes Carousel
+            Featured Silhouettes
           </h2>
-          <EditorialCarousel
+          <InfiniteCarousel
             label="Category Spotlights"
-            autoPlayMs={5500}
-            itemClassName="w-[78%] sm:w-[44%] md:w-[31%] lg:w-[23.4%] shrink-0 snap-start"
+            mode="marquee"
+            direction="left"
+            speedPxPerSec={30}
+            itemClassName="w-[74cqw] sm:w-[43cqw] md:w-[30cqw] lg:w-[22.5cqw] shrink-0"
           >
             {categories.map((cat) => (
               <Link
@@ -70,7 +72,7 @@ export default async function CategoriesIndexPage() {
                 </div>
               </Link>
             ))}
-          </EditorialCarousel>
+          </InfiniteCarousel>
         </section>
       ) : null}
 
