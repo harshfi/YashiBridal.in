@@ -70,6 +70,7 @@ export function HeroSection({
   }, [slideList.length, paused, shouldReduceMotion]);
 
   const current = slideList[activeSlide] ?? slideList[0]!;
+  const headlineWords = headline.trim().split(/\s+/);
   const waHref = safeCreateWhatsAppLink(
     whatsappNumber,
     `Hello ${brandName}! I would like to explore your bridal collection.`
@@ -80,16 +81,32 @@ export function HeroSection({
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
         {/* Immediate SSR hero copy & CTAs — zero blocking preloaders */}
         <div className="lg:col-span-7 space-y-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-[var(--brand-accent)] font-semibold">
+          <p className="text-xs uppercase tracking-[0.22em] text-[var(--brand-accent)] font-semibold yb-hero-eyebrow">
             {brandName} · Curated Couture Catalogue
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] leading-[1.06] font-medium text-[#1C1917] tracking-[-0.015em]">
-            {headline}
+            {headlineWords.map((word, idx) => (
+              <React.Fragment key={`${word}-${idx}`}>
+                <span className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]">
+                  <span
+                    className="inline-block yb-hero-word"
+                    style={
+                      {
+                        "--yb-word-delay": `${360 + Math.min(idx, 4) * 28}ms`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    {word}
+                  </span>
+                </span>
+                {idx < headlineWords.length - 1 ? " " : null}
+              </React.Fragment>
+            ))}
           </h1>
-          <p className="text-base sm:text-lg text-[#57534E] leading-relaxed max-w-xl">
+          <p className="text-base sm:text-lg text-[#57534E] leading-relaxed max-w-xl yb-hero-support">
             {description}
           </p>
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="flex flex-wrap items-center gap-4 pt-2 yb-hero-actions">
             <Link
               href="/products"
               className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium text-white transition-[opacity,transform] duration-150 ease-out hover:opacity-95 active:scale-[0.98]"
@@ -125,7 +142,7 @@ export function HeroSection({
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-2xl border border-[#E7E1D8] group">
+          <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-2xl border border-[#E7E1D8] group yb-hero-media">
             {slideList.map((slide, idx) => {
               const isCurrent = idx === activeSlide;
               return (
