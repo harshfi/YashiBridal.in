@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Menu, MessageCircle, Search, X, ChevronDown, ArrowRight, Sparkles } from "lucide-react";
@@ -48,11 +48,31 @@ export function SiteHeader({
   collections,
 }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<"categories" | "collections" | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<SearchAutocompleteResponse | null>(null);
   const [searching, setSearching] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
 
   const supportHref = safeCreateWhatsAppLink(
     whatsappNumber,
@@ -147,27 +167,49 @@ export function SiteHeader({
         </Link>
 
         <nav
+          ref={navRef}
           aria-label="Primary navigation"
+          onMouseLeave={() => setOpenMenu(null)}
           className="hidden lg:flex items-center gap-7 text-sm tracking-[0.04em] text-[#1C1917]"
         >
           <Link
             href="/products"
+            onMouseEnter={() => setOpenMenu(null)}
+            onClick={() => setOpenMenu(null)}
             className="hover:text-[var(--brand-accent)] transition-colors font-medium"
           >
             Catalogue
           </Link>
 
-          <div className="relative group">
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu("categories")}
+          >
             <button
               type="button"
-              className="inline-flex items-center gap-1 hover:text-[var(--brand-accent)] transition-colors font-medium py-2"
+              aria-expanded={openMenu === "categories"}
+              onClick={() =>
+                setOpenMenu((prev) => (prev === "categories" ? null : "categories"))
+              }
+              className={`inline-flex items-center gap-1 transition-colors font-medium py-2 ${
+                openMenu === "categories"
+                  ? "text-[var(--brand-accent)]"
+                  : "hover:text-[var(--brand-accent)]"
+              }`}
             >
               Categories <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            <div className="invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-0 top-full pt-2 w-64">
+            <div
+              className={`transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-0 top-full pt-2 w-64 z-50 ${
+                openMenu === "categories"
+                  ? "visible opacity-100 translate-y-0 pointer-events-auto"
+                  : "invisible opacity-0 -translate-y-1 pointer-events-none"
+              }`}
+            >
               <div className="bg-white border border-[#E7E1D8] shadow-lg p-2">
                 <Link
                   href="/categories"
+                  onClick={() => setOpenMenu(null)}
                   className="block px-3 py-2 text-xs uppercase tracking-[0.14em] font-semibold text-[var(--brand-accent)] border-b border-[#F3EFE9] mb-1 hover:bg-[#F3EFE9]"
                 >
                   Browse All Categories
@@ -176,6 +218,7 @@ export function SiteHeader({
                   <Link
                     key={cat.id}
                     href={`/categories/${cat.slug}`}
+                    onClick={() => setOpenMenu(null)}
                     className="block px-3 py-2 text-sm text-[#1C1917] hover:bg-[#F3EFE9] transition-colors"
                   >
                     {cat.name}
@@ -185,17 +228,35 @@ export function SiteHeader({
             </div>
           </div>
 
-          <div className="relative group">
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu("collections")}
+          >
             <button
               type="button"
-              className="inline-flex items-center gap-1 hover:text-[var(--brand-accent)] transition-colors font-medium py-2"
+              aria-expanded={openMenu === "collections"}
+              onClick={() =>
+                setOpenMenu((prev) => (prev === "collections" ? null : "collections"))
+              }
+              className={`inline-flex items-center gap-1 transition-colors font-medium py-2 ${
+                openMenu === "collections"
+                  ? "text-[var(--brand-accent)]"
+                  : "hover:text-[var(--brand-accent)]"
+              }`}
             >
               Collections <ChevronDown className="w-3.5 h-3.5" />
             </button>
-            <div className="invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-0 top-full pt-2 w-64">
+            <div
+              className={`transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] absolute left-0 top-full pt-2 w-64 z-50 ${
+                openMenu === "collections"
+                  ? "visible opacity-100 translate-y-0 pointer-events-auto"
+                  : "invisible opacity-0 -translate-y-1 pointer-events-none"
+              }`}
+            >
               <div className="bg-white border border-[#E7E1D8] shadow-lg p-2">
                 <Link
                   href="/collections"
+                  onClick={() => setOpenMenu(null)}
                   className="block px-3 py-2 text-xs uppercase tracking-[0.14em] font-semibold text-[var(--brand-accent)] border-b border-[#F3EFE9] mb-1 hover:bg-[#F3EFE9]"
                 >
                   All Collections
@@ -204,6 +265,7 @@ export function SiteHeader({
                   <Link
                     key={col.id}
                     href={`/collections/${col.slug}`}
+                    onClick={() => setOpenMenu(null)}
                     className="block px-3 py-2 text-sm text-[#1C1917] hover:bg-[#F3EFE9] transition-colors"
                   >
                     {col.name}
@@ -215,12 +277,16 @@ export function SiteHeader({
 
           <Link
             href="/about"
+            onMouseEnter={() => setOpenMenu(null)}
+            onClick={() => setOpenMenu(null)}
             className="hover:text-[var(--brand-accent)] transition-colors font-medium"
           >
             Atelier
           </Link>
           <Link
             href="/contact"
+            onMouseEnter={() => setOpenMenu(null)}
+            onClick={() => setOpenMenu(null)}
             className="hover:text-[var(--brand-accent)] transition-colors font-medium"
           >
             Contact

@@ -14,8 +14,8 @@ import {
 
 export const getCachedStoreSettings = unstable_cache(
   async () => getStoreSettings(),
-  ["store-settings"],
-  { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.SETTINGS] }
+  ["store-settings-v2"],
+  { revalidate: 60, tags: [STOREFRONT_CACHE_TAGS.SETTINGS] }
 );
 
 export const getCachedHomepageSections = unstable_cache(

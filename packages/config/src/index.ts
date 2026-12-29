@@ -90,8 +90,8 @@ export const DEFAULT_STORE_SETTINGS = {
     "Explore hand-embroidered bridal lehengas, Banarasi silks, and curated trousseau ensembles. Select your preferred piece and connect directly with our stylists on WhatsApp.",
   heroCtaLabel: "Explore Catalogue",
   heroSecondaryCtaLabel: "Enquire on WhatsApp",
-  whatsappEnquiryNumber: "+919800000000", // Development placeholder — replace in Admin Settings
-  businessPhone: "+91 98000 00000",
+  whatsappEnquiryNumber: "+919907004089",
+  businessPhone: "+91 99070 04089",
   businessEmail: "atelier@yashibridal.example.com",
   businessAddress:
     "Atelier Address Pending Configuration (Example: Johari Bazaar, Jaipur, Rajasthan 302003)",

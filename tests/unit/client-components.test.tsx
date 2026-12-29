@@ -7,6 +7,7 @@ import { ProductDetailView, type ProductDetailData } from "@/components/products
 import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
 import { SubscribeForm } from "@/components/whatsapp/SubscribeForm";
 import { HeroSection } from "@/components/home/HeroSection";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { EditorialCarousel } from "@/components/ui/EditorialCarousel";
 import RootTemplate from "@/app/template";
 import { HomepageEntrance } from "@/components/home/HomepageEntrance";
@@ -34,6 +35,12 @@ vi.mock("next/link", () => ({
     children: React.ReactNode;
     [k: string]: unknown;
   }) => React.createElement("a", { href, ...rest }, children),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/lib/analytics-client", () => ({
@@ -181,13 +188,40 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-900ms)", () => 
     expect(curtain.className).toContain("yb-entrance-curtain");
     expect(screen.getByText("Yashi Bridal")).toBeInTheDocument();
   });
+
+  it("SiteHeader closes Categories when Collections is hovered/focused so dropdowns never overlap", () => {
+    render(
+      <SiteHeader
+        brandName="Yashi Bridal"
+        announcementEnabled={false}
+        announcementText=""
+        whatsappNumber="+919907004089"
+        categories={[{ id: "c1", name: "Bridal Lehengas", slug: "bridal-lehengas" }]}
+        collections={[{ id: "col1", name: "Royal Zardozi", slug: "royal-zardozi" }]}
+      />
+    );
+
+    const catBtn = screen.getByRole("button", { name: /Categories/i });
+    const colBtn = screen.getByRole("button", { name: /Collections/i });
+
+    fireEvent.click(catBtn);
+    expect(catBtn).toHaveAttribute("aria-expanded", "true");
+    expect(colBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.mouseEnter(colBtn.parentElement!);
+    expect(catBtn).toHaveAttribute("aria-expanded", "false");
+    expect(colBtn).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("link", { name: "Royal Zardozi" }));
+    expect(colBtn).toHaveAttribute("aria-expanded", "false");
+  });
 });
 
 describe("Client UI Components: WhatsAppOrderButton", () => {
-  it("encodes product details into wa.me link and falls back cleanly on invalid phone", () => {
+  it("encodes product details + product photo into wa.me link and falls back cleanly on invalid phone", () => {
     const { rerender } = render(
       <WhatsAppOrderButton
-        whatsappNumber="+919800000000"
+        whatsappNumber="+919907004089"
         productId="prod_1"
         productName="Maharani Lehenga"
         productSlug="maharani-lehenga"
@@ -195,15 +229,37 @@ describe("Client UI Components: WhatsAppOrderButton", () => {
         variantLabel="Deep Maroon"
         quantity={2}
         unitPricePaise={14900000}
+        productImageUrl="https://res.cloudinary.com/demo/image/upload/v1/maroon.jpg"
       />
     );
 
     const anchor = screen.getByRole("link", { name: /Order on WhatsApp/i }) as HTMLAnchorElement;
-    expect(anchor.href).toContain("https://wa.me/919800000000?text=");
+    expect(anchor.href).toContain("https://wa.me/919907004089?text=");
     const decoded = decodeURIComponent(anchor.href.split("?text=")[1]!);
     expect(decoded).toContain("Deep Maroon");
     expect(decoded).toContain("Quantity: 2");
     expect(decoded).toContain("Indicative Total: ₹2,98,000");
+    expect(decoded).toContain(
+      "Product Photo:\nhttps://res.cloudinary.com/demo/image/upload/v1/maroon.jpg"
+    );
+
+    rerender(
+      <WhatsAppOrderButton
+        whatsappNumber="+919907004089"
+        productId="prod_1"
+        productName="Maharani Lehenga"
+        productSlug="maharani-lehenga"
+        variantLabel="Deep Maroon"
+        quantity={1}
+        unitPricePaise={14900000}
+        productImageUrl="/images/maroon.jpg"
+        mode="question"
+      />
+    );
+    const questionAnchor = screen.getByRole("link", { name: /Ask a Question/i }) as HTMLAnchorElement;
+    const questionDecoded = decodeURIComponent(questionAnchor.href.split("?text=")[1]!);
+    expect(questionDecoded).toContain("Product Photo:\n");
+    expect(questionDecoded).toContain("/images/maroon.jpg");
 
     rerender(
       <WhatsAppOrderButton
@@ -300,6 +356,8 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
     expect(msg).toContain("Deep Maroon — Bespoke Sizing");
     expect(msg).toContain("Quantity: 2");
     expect(msg).toContain("Indicative Total: ₹2,98,000");
+    expect(msg).toContain("Product Photo:");
+    expect(msg).toContain("maroon.jpg");
   });
 });
 

@@ -112,6 +112,11 @@ export function ProductDetailView({
     images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ?? images[0]!;
   const activeImage = images[activeImageIdx] ?? images[0]!;
   const activeIsVideo = isVideoMedia(activeImage.secureUrl, activeImage.format);
+  const rawEnquiryPhoto =
+    (!activeIsVideo ? activeImage.secureUrl : null) ??
+    activeVariant?.attributes?.imageUrl?.trim() ??
+    firstStillImage.secureUrl;
+  const enquiryPhotoUrl = buildCloudinaryUrl(rawEnquiryPhoto, 800, "4:5");
 
   const handleSelectVariant = (variant: ProductVariantData, variantIdx: number) => {
     setSelectedVariantId(variant.id);
@@ -518,6 +523,7 @@ export function ProductDetailView({
               variantLabel={activeVariant?.name}
               quantity={quantity}
               unitPricePaise={unitPricePaise}
+              productImageUrl={enquiryPhotoUrl}
               introTemplate={defaultEnquiryTemplate}
               mode="order"
               className="w-full py-4 px-6 bg-[#2C1810] hover:bg-[#1C1917] text-white text-sm tracking-wide"
@@ -530,6 +536,7 @@ export function ProductDetailView({
               variantLabel={activeVariant?.name}
               quantity={quantity}
               unitPricePaise={unitPricePaise}
+              productImageUrl={enquiryPhotoUrl}
               mode="question"
               className="w-full py-3.5 px-6 border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] text-sm"
             />
@@ -621,6 +628,7 @@ export function ProductDetailView({
           variantLabel={activeVariant?.name}
           quantity={quantity}
           unitPricePaise={unitPricePaise}
+          productImageUrl={enquiryPhotoUrl}
           introTemplate={defaultEnquiryTemplate}
           mode="order"
           className="px-5 py-2.5 bg-[#2C1810] text-white text-xs uppercase tracking-wider"
