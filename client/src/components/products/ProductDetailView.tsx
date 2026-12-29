@@ -520,12 +520,14 @@ export function ProductDetailView({
               productName={product.name}
               productSlug={product.slug}
               productCode={activeVariant?.sku ?? product.slug.toUpperCase()}
+              variantId={activeVariant?.id}
               variantLabel={activeVariant?.name}
               quantity={quantity}
               unitPricePaise={unitPricePaise}
               productImageUrl={enquiryPhotoUrl}
               introTemplate={defaultEnquiryTemplate}
               mode="order"
+              showPhotoActions
               className="w-full py-4 px-6 bg-[#2C1810] hover:bg-[#1C1917] text-white text-sm tracking-wide"
             />
             <WhatsAppOrderButton
@@ -533,6 +535,7 @@ export function ProductDetailView({
               productId={product.id}
               productName={product.name}
               productSlug={product.slug}
+              variantId={activeVariant?.id}
               variantLabel={activeVariant?.name}
               quantity={quantity}
               unitPricePaise={unitPricePaise}
@@ -625,6 +628,7 @@ export function ProductDetailView({
           productName={product.name}
           productSlug={product.slug}
           productCode={activeVariant?.sku ?? product.slug.toUpperCase()}
+          variantId={activeVariant?.id}
           variantLabel={activeVariant?.name}
           quantity={quantity}
           unitPricePaise={unitPricePaise}

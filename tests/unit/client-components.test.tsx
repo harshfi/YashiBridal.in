@@ -218,7 +218,7 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-900ms)", () => 
 });
 
 describe("Client UI Components: WhatsAppOrderButton", () => {
-  it("encodes product details + product photo into wa.me link and falls back cleanly on invalid phone", () => {
+  it("emits strictly one link using Cloudinary JPG photo when on localhost, and renders Share/Save photo action", () => {
     const { rerender } = render(
       <WhatsAppOrderButton
         whatsappNumber="+919907004089"
@@ -230,6 +230,7 @@ describe("Client UI Components: WhatsAppOrderButton", () => {
         quantity={2}
         unitPricePaise={14900000}
         productImageUrl="https://res.cloudinary.com/demo/image/upload/v1/maroon.jpg"
+        showPhotoActions
       />
     );
 
@@ -240,8 +241,12 @@ describe("Client UI Components: WhatsAppOrderButton", () => {
     expect(decoded).toContain("Quantity: 2");
     expect(decoded).toContain("Indicative Total: ₹2,98,000");
     expect(decoded).toContain(
-      "Product Photo:\nhttps://res.cloudinary.com/demo/image/upload/v1/maroon.jpg"
+      "Product Photo:\nhttps://res.cloudinary.com/demo/image/upload/f_jpg,q_auto,w_800,h_1000,c_fill,g_auto/v1/maroon.jpg"
     );
+    expect(decoded).not.toContain("Product Link:");
+    expect(
+      screen.getByRole("button", { name: /Share \/ Save Photo for WhatsApp/i })
+    ).toBeInTheDocument();
 
     rerender(
       <WhatsAppOrderButton
@@ -258,8 +263,8 @@ describe("Client UI Components: WhatsAppOrderButton", () => {
     );
     const questionAnchor = screen.getByRole("link", { name: /Ask a Question/i }) as HTMLAnchorElement;
     const questionDecoded = decodeURIComponent(questionAnchor.href.split("?text=")[1]!);
-    expect(questionDecoded).toContain("Product Photo:\n");
-    expect(questionDecoded).toContain("/images/maroon.jpg");
+    expect(questionDecoded).toContain("Product Link:\n");
+    expect(questionDecoded).not.toContain("Product Photo:");
 
     rerender(
       <WhatsAppOrderButton

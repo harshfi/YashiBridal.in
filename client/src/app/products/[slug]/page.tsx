@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isVideoMedia } from "@repo/utils";
+import { buildCloudinaryShareJpgUrl, formatINR, isVideoMedia } from "@repo/utils";
 import { getCachedStoreSettings, getPublicProductBySlug } from "@/lib/storefront";
 import { ProductDetailView } from "@/components/products/ProductDetailView";
 
@@ -9,30 +9,66 @@ export const revalidate = 300;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const resolvedSearch = searchParams ? await searchParams : {};
+  const variantParam =
+    typeof resolvedSearch.variant === "string" ? resolvedSearch.variant : undefined;
+
   const data = await getPublicProductBySlug(slug);
   if (!data) {
     return { title: "Product Not Found" };
   }
   const { product } = data;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const matchedVariant = variantParam
+    ? product.variants.find((v) => v.id === variantParam)
+    : undefined;
+  const variantAttrs = (matchedVariant?.attributes ?? {}) as Record<string, unknown>;
+  const variantPhotoUrl =
+    typeof variantAttrs.imageUrl === "string" && variantAttrs.imageUrl.trim()
+      ? variantAttrs.imageUrl.trim()
+      : null;
+
   const primaryStill =
     product.images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ??
     product.images[0];
-  const imageUrl = primaryStill?.secureUrl;
+  const chosenImage = variantPhotoUrl ?? primaryStill?.secureUrl;
+  const ogImageUrl = chosenImage
+    ? buildCloudinaryShareJpgUrl(chosenImage, 800)
+    : null;
+  const canonicalUrl = variantParam
+    ? `${appUrl}/products/${product.slug}?variant=${encodeURIComponent(variantParam)}`
+    : `${appUrl}/products/${product.slug}`;
+  const ogTitle = matchedVariant
+    ? `${product.name} (${matchedVariant.name}) — ${formatINR(matchedVariant.priceOverridePaise ?? product.basePricePaise)}`
+    : product.seoTitle || product.name;
 
   return {
     title: product.seoTitle || product.name,
     description: product.seoDescription || product.shortDescription,
     alternates: { canonical: `${appUrl}/products/${product.slug}` },
     openGraph: {
-      title: product.seoTitle || product.name,
+      title: ogTitle,
       description: product.seoDescription || product.shortDescription,
-      url: `${appUrl}/products/${product.slug}`,
-      ...(imageUrl ? { images: [{ url: imageUrl }] } : {}),
+      url: canonicalUrl,
+      ...(ogImageUrl
+        ? {
+            images: [
+              {
+                url: ogImageUrl,
+                width: 800,
+                height: 1000,
+                type: "image/jpeg",
+                alt: product.name,
+              },
+            ],
+          }
+        : {}),
     },
   };
 }
