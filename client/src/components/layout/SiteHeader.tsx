@@ -107,7 +107,7 @@ export function SiteHeader({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E7E1D8]">
+    <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E7E1D8] yb-entrance-nav">
       {announcementEnabled && announcementText ? (
         <div
           className="text-center text-[11px] sm:text-xs tracking-[0.14em] uppercase py-2 px-4 text-[#FAF8F5]"

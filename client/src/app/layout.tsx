@@ -8,6 +8,9 @@ import {
 } from "@/lib/storefront";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { EntranceSessionGuard } from "@/components/home/EntranceSessionGuard";
+import { HomepageEntrance } from "@/components/home/HomepageEntrance";
+import { ENTRANCE_INLINE_SCRIPT } from "@/lib/entrance-gate";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -64,6 +67,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${cormorant.variable} ${jakarta.variable}`}
       style={
         {
@@ -72,7 +76,15 @@ export default async function RootLayout({
         } as React.CSSProperties
       }
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ENTRANCE_INLINE_SCRIPT }} />
+      </head>
       <body className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C1917]">
+        <EntranceSessionGuard />
+        <HomepageEntrance
+          brandName={settings?.brandName ?? "Yashi Bridal"}
+          logoUrl={settings?.logoUrl}
+        />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-[#2C1810] focus:text-white focus:px-4 focus:py-2 focus:text-sm"
