@@ -244,7 +244,10 @@ export function ProductDetailView({
               className="aspect-[4/5] w-full"
             />
           ) : activeIsVideo ? (
-            <div className="relative aspect-[4/5] bg-[#1C1917] border border-[#E7E1D8] overflow-hidden group">
+            <div
+              key={`video-${activeImage.id}`}
+              className="relative aspect-[4/5] bg-[#1C1917] border border-[#E7E1D8] overflow-hidden group animate-media-reveal"
+            >
               <video
                 key={activeImage.secureUrl}
                 src={buildCloudinaryVideoUrl(activeImage.secureUrl)}
@@ -284,7 +287,10 @@ export function ProductDetailView({
               ) : null}
             </div>
           ) : (
-            <div className="relative aspect-[4/5] bg-[#F3EFE9] border border-[#E7E1D8] overflow-hidden group">
+            <div
+              key={`img-${activeImage.id}`}
+              className="relative aspect-[4/5] bg-[#F3EFE9] border border-[#E7E1D8] overflow-hidden group animate-media-reveal"
+            >
               <img
                 src={buildCloudinaryUrl(activeImage.secureUrl, 1200, "4:5")}
                 alt={activeImage.altText || product.name}
@@ -437,7 +443,7 @@ export function ProductDetailView({
                       key={v.id}
                       type="button"
                       onClick={() => handleSelectVariant(v, vIdx)}
-                      className={`text-left px-3 py-2.5 border text-sm transition-colors flex items-center gap-3 ${
+                      className={`text-left px-3 py-2.5 border text-sm transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.98] flex items-center gap-3 ${
                         selected
                           ? "border-[#2C1810] bg-[#2C1810] text-white"
                           : "border-[#E7E1D8] bg-white text-[#1C1917] hover:border-[#A67C52]"
@@ -601,7 +607,7 @@ export function ProductDetailView({
 
       {/* Sticky Mobile WhatsApp Enquiry Bar (shown only after scrolling past primary CTA) */}
       {stickyBarVisible ? (
-        <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+        <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 flex items-center justify-between gap-3 shadow-lg animate-card-enter">
         <div>
           <p className="text-xs text-[#78716C] truncate max-w-[140px]">{product.name}</p>
           <p className="text-sm font-semibold text-[#1C1917]">{formatINR(indicativeTotalPaise)}</p>
@@ -625,7 +631,7 @@ export function ProductDetailView({
       {/* Image Zoom Lightbox */}
       {zoomOpen && !activeIsVideo ? (
         <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 animate-media-reveal"
           role="dialog"
           aria-modal="true"
           aria-label="Zoomed product photograph"

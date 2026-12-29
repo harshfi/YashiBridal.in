@@ -1,11 +1,10 @@
 "use client";
 
 import React from "react";
-import { motion, useReducedMotion } from "motion/react";
 
 /**
- * Subtle editorial reveal wrapper that stays visible by default (`opacity: 1`)
- * so below-the-fold sections never stall invisible on fast scroll, hash links, or full-page capture.
+ * Pure GPU-composited editorial section reveal wrapper using CSS animation
+ * (`transform` + `opacity`, 180ms ease-out) with zero JS intersection blocking.
  */
 export function RevealSection({
   children,
@@ -14,21 +13,5 @@ export function RevealSection({
   children: React.ReactNode;
   className?: string;
 }) {
-  const shouldReduceMotion = useReducedMotion();
-
-  if (shouldReduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 1, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={`animate-card-enter ${className}`}>{children}</div>;
 }

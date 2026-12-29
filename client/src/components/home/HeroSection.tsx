@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { buildCloudinaryUrl, safeCreateWhatsAppLink } from "@repo/utils";
 
@@ -50,7 +49,15 @@ export function HeroSection({
 
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const shouldReduceMotion = useReducedMotion();
+  const [shouldReduceMotion, setShouldReduceMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setShouldReduceMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setShouldReduceMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (slideList.length <= 1 || paused || shouldReduceMotion) return;
@@ -85,7 +92,7 @@ export function HeroSection({
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link
               href="/products"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium text-white transition-all hover:opacity-95"
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium text-white transition-[opacity,transform] duration-150 ease-out hover:opacity-95 active:scale-[0.98]"
               style={{ backgroundColor: "var(--brand-primary)" }}
             >
               <span>{ctaLabel}</span>
@@ -97,7 +104,7 @@ export function HeroSection({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] transition-colors"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
               >
                 <MessageCircle className="w-4 h-4 text-[var(--brand-accent)]" />
                 <span>{secondaryCtaLabel}</span>

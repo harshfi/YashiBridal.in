@@ -9,6 +9,7 @@ import {
 } from "@/lib/storefront";
 import { searchCatalogueAutocomplete } from "@repo/services";
 import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
+import { CatalogueGridSkeleton } from "@/components/ui/StorefrontSkeletons";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +83,7 @@ export default async function SearchPage({
         </div>
       </section>
 
-      <Suspense fallback={<div className="p-12 text-sm">Searching...</div>}>
+      <Suspense fallback={<CatalogueGridSkeleton count={6} />}>
         <CatalogueBrowser
           products={result.items}
           total={result.total}

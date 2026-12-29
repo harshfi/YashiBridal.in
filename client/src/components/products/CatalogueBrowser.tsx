@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X, Search } from "lucide-react";
 import { formatINR } from "@repo/utils";
@@ -45,6 +45,7 @@ export function CatalogueBrowser({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const urlSearch = searchParams.get("search") ?? searchParams.get("q") ?? "";
   const [localSearch, setLocalSearch] = useState(urlSearch);
   const isFirstRender = useRef(true);
@@ -69,7 +70,9 @@ export function CatalogueBrowser({
       next.set("sort", "relevance");
     }
     const qs = next.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
+    startTransition(() => {
+      router.push(qs ? `${pathname}?${qs}` : pathname);
+    });
   };
 
   const updateParam = (key: string, value: string | null) => {
@@ -95,14 +98,18 @@ export function CatalogueBrowser({
         next.delete("search");
       }
       const qs = next.toString();
-      router.push(qs ? `${pathname}?${qs}` : pathname);
+      startTransition(() => {
+        router.push(qs ? `${pathname}?${qs}` : pathname);
+      });
     }, 300);
     return () => clearTimeout(timer);
   }, [localSearch, urlSearch, pathname, router, searchParams]);
 
   const clearAll = () => {
     setLocalSearch("");
-    router.push(pathname);
+    startTransition(() => {
+      router.push(pathname);
+    });
   };
 
   const activeCategory = lockedCategorySlug ?? searchParams.get("category") ?? "";
@@ -408,9 +415,18 @@ export function CatalogueBrowser({
             <SlidersHorizontal className="w-3.5 h-3.5" />
             Filters
           </button>
-          <p className="text-sm text-[#57534E]">
-            Showing <span className="font-semibold text-[#1C1917]">{products.length}</span> of{" "}
-            <span className="font-semibold text-[#1C1917]">{total}</span> pieces
+          <p className="text-sm text-[#57534E] inline-flex items-center gap-2">
+            <span>
+              Showing <span className="font-semibold text-[#1C1917]">{products.length}</span> of{" "}
+              <span className="font-semibold text-[#1C1917]">{total}</span> pieces
+            </span>
+            {isPending ? (
+              <span
+                role="status"
+                aria-label="Updating catalogue"
+                className="inline-block w-16 h-2 bg-[#DED6CA] animate-skeleton-pulse"
+              />
+            ) : null}
           </p>
         </div>
 
@@ -453,7 +469,12 @@ export function CatalogueBrowser({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <aside className="hidden lg:block lg:col-span-3">{FilterControls}</aside>
 
-        <div className="lg:col-span-9">
+        <div
+          className={`lg:col-span-9 transition-opacity duration-150 ease-out ${
+            isPending ? "opacity-65 pointer-events-none" : "opacity-100"
+          }`}
+          aria-busy={isPending}
+        >
           {products.length === 0 ? (
             <div className="bg-white border border-[#E7E1D8] p-12 text-center space-y-4">
               <p className="font-editorial text-2xl text-[#1C1917]">
@@ -465,15 +486,15 @@ export function CatalogueBrowser({
               <button
                 type="button"
                 onClick={clearAll}
-                className="px-5 py-2.5 text-xs uppercase tracking-wider text-white bg-[#2C1810]"
+                className="px-5 py-2.5 text-xs uppercase tracking-wider text-white bg-[#2C1810] press-feedback"
               >
                 Clear Filters
               </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {products.map((product, idx) => (
+                <ProductCard key={product.id} product={product} staggerIndex={idx} />
               ))}
             </div>
           )}
@@ -506,12 +527,12 @@ export function CatalogueBrowser({
 
       {drawerOpen ? (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/40"
+          className="fixed inset-0 z-50 lg:hidden bg-black/40 animate-media-reveal"
           role="dialog"
           aria-modal="true"
           aria-label="Catalogue Filters"
         >
-          <div className="bg-[#FAF8F5] w-80 max-w-[85vw] h-full p-6 overflow-y-auto">
+          <div className="bg-[#FAF8F5] w-80 max-w-[85vw] h-full p-6 overflow-y-auto animate-route-enter">
             <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#E7E1D8]">
               <span className="font-editorial text-xl">Filter Pieces</span>
               <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close filters">
